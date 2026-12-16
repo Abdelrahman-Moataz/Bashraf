@@ -8,6 +8,7 @@ import 'app.dart';
 import 'core/api/jamendo.dart';
 import 'core/downloads/downloads.dart';
 import 'core/library/library_store.dart';
+import 'core/notifications.dart';
 import 'core/settings.dart';
 import 'core/player/controller.dart';
 import 'core/player/handler.dart';
@@ -36,7 +37,9 @@ Future<void> main() async {
   await downloads.load();
   handler.downloads = downloads;
 
-  final controller = PlayerController(handler, library, downloads, settings);
+  final notifications = Notifications();
+  final controller =
+      PlayerController(handler, library, downloads, settings, notifications);
   // Where he stopped, back on the strip, paused and ready.
   final resume = library.resume;
   if (resume != null && resume.track != null) {

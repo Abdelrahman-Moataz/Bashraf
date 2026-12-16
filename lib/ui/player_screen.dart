@@ -333,21 +333,33 @@ class _Body extends StatelessWidget {
                         // words rather than drawn as icons.
                         Row(
                           children: [
-                            LinkWord(
-                              label: LibraryScope.of(context).isLiked(track.id)
-                                  ? 'LIKED'
-                                  : 'LIKE',
-                              style: BType.key.copyWith(
-                                color: LibraryScope.of(context).isLiked(track.id)
-                                    ? BColor.brass
-                                    : BColor.text,
-                                letterSpacing: 1.8,
-                              ),
-                              onTap: () {
+                            Builder(builder: (context) {
+                              final liked =
+                                  LibraryScope.of(context).isLiked(track.id);
+                              void toggle() {
                                 HapticFeedback.selectionClick();
                                 LibraryScope.read(context).toggleLike(track);
-                              },
-                            ),
+                              }
+
+                              // The word alone read as a caption. The mark
+                              // beside it is the state: an empty rule when the
+                              // track is not kept, a filled stamp when it is.
+                              return Row(
+                                children: [
+                                  _LikeMark(filled: liked, onTap: toggle),
+                                  const SizedBox(width: BSpace.sm),
+                                  LinkWord(
+                                    label: liked ? 'LIKED' : 'LIKE',
+                                    style: BType.key.copyWith(
+                                      color:
+                                          liked ? BColor.brass : BColor.text,
+                                      letterSpacing: 1.8,
+                                    ),
+                                    onTap: toggle,
+                                  ),
+                                ],
+                              );
+                            }),
                             const SizedBox(width: BSpace.xxl),
                             LinkWord(
                               label: 'ADD TO LIST',
@@ -379,6 +391,7 @@ class _Body extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: BSpace.lg),
+                  _NotificationsNote(player: player),
                   const Rule(),
                   _CreditStrip(
                     track: track,
@@ -553,6 +566,98 @@ class _Transport extends StatelessWidget {
 }
 
 /// The licence line that has to travel with every track.
+/// A small brass lozenge: empty when the track is not kept, filled and stamped
+/// when it is. It is a target in its own right, not decoration.
+class _LikeMark extends StatelessWidget {
+  const _LikeMark({required this.filled, required this.onTap});
+
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Center(
+          child: Transform.rotate(
+            angle: 0.7853981634,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Motion.out,
+              width: 11,
+              height: 11,
+              decoration: BoxDecoration(
+                color: filled ? BColor.brass : Colors.transparent,
+                border: Border.all(
+                  color: filled ? BColor.brass : BColor.textSoft,
+                  width: 1.1,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Says, on the player itself, that the notification permission is off, and
+/// gives him the one route back to it. Silence here looked like a broken app.
+class _NotificationsNote extends StatelessWidget {
+  const _NotificationsNote({required this.player});
+
+  final PlayerController player;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: player.notifications,
+      builder: (context, _) {
+        if (player.notifications.granted != false) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          children: [
+            const Rule(),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: BSpace.gutter, vertical: BSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'NOTIFICATIONS ARE OFF. THE LOCK SCREEN, THE NOTIFICATION '
+                      'CARD AND THE HEADPHONE BUTTON ALL NEED THEM.',
+                      style: BType.key.copyWith(
+                        color: BColor.textSoft,
+                        height: 1.6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: BSpace.md),
+                  LinkWord(
+                    label: 'OPEN SETTINGS',
+                    style: BType.key.copyWith(
+                      color: BColor.brass,
+                      letterSpacing: 1.8,
+                    ),
+                    onTap: () => player.notifications.openSettings(),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _CreditStrip extends StatelessWidget {
   const _CreditStrip({required this.track, required this.onTap});
   final Track track;

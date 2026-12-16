@@ -1,5 +1,7 @@
 package app.bashraf.bashraf
 
-import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity()
+/// AudioServiceActivity rather than FlutterActivity: the notification and the
+/// lock screen open the app through the service, which needs this base class.
+class MainActivity : AudioServiceActivity()

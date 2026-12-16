@@ -8,12 +8,19 @@ import '../api/models.dart';
 import '../art/palette.dart';
 import '../downloads/downloads.dart';
 import '../library/library_store.dart';
+import '../notifications.dart';
 import '../settings.dart';
 import 'handler.dart';
 
 /// The single place the UI reads playback from.
 class PlayerController extends ChangeNotifier {
-  PlayerController(this.handler, this.library, this.downloads, this.settings) {
+  PlayerController(
+    this.handler,
+    this.library,
+    this.downloads,
+    this.settings,
+    this.notifications,
+  ) {
     _subs.add(handler.player.playerStateStream.listen((_) => notifyListeners()));
     _subs.add(handler.player.currentIndexStream.listen((_) {
       _loadPalette();
@@ -29,6 +36,7 @@ class PlayerController extends ChangeNotifier {
   final Library library;
   final DownloadStore downloads;
   final Settings settings;
+  final Notifications notifications;
 
   bool _restoring = false;
   DateTime _lastRemember = DateTime.fromMillisecondsSinceEpoch(0);
@@ -53,11 +61,14 @@ class PlayerController extends ChangeNotifier {
 
   /// Replaces the queue and starts playing at [start].
   Future<void> play(List<Track> list, int start) async {
+    // The first track is the first moment the notification permission matters.
+    unawaited(notifications.ensureAsked());
     await handler.start(list, start);
     notifyListeners();
   }
 
   Future<void> toggle() async {
+    if (!handler.player.playing) unawaited(notifications.ensureAsked());
     if (handler.player.playing) {
       await handler.player.pause();
     } else {
