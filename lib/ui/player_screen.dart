@@ -331,46 +331,37 @@ class _Body extends StatelessWidget {
                         const SizedBox(height: BSpace.md),
                         // The two things he can do with this track, said as
                         // words rather than drawn as icons.
-                        Row(
-                          children: [
-                            Builder(builder: (context) {
-                              final liked =
-                                  LibraryScope.of(context).isLiked(track.id);
-                              void toggle() {
-                                HapticFeedback.selectionClick();
-                                LibraryScope.read(context).toggleLike(track);
-                              }
+                        // Two ruled blocks, the same treatment as the
+                        // outlined SHUFFLE on an album: a button you can see
+                        // is a button, with the kept state stamped in brass.
+                        Builder(builder: (context) {
+                          final liked = LibraryScope.of(context).isLiked(track.id);
+                          void toggle() {
+                            HapticFeedback.selectionClick();
+                            LibraryScope.read(context).toggleLike(track);
+                          }
 
-                              // The word alone read as a caption. The mark
-                              // beside it is the state: an empty rule when the
-                              // track is not kept, a filled stamp when it is.
-                              return Row(
-                                children: [
-                                  _LikeMark(filled: liked, onTap: toggle),
-                                  const SizedBox(width: BSpace.sm),
-                                  LinkWord(
-                                    label: liked ? 'LIKED' : 'LIKE',
-                                    style: BType.key.copyWith(
-                                      color:
-                                          liked ? BColor.brass : BColor.text,
-                                      letterSpacing: 1.8,
-                                    ),
-                                    onTap: toggle,
-                                  ),
-                                ],
-                              );
-                            }),
-                            const SizedBox(width: BSpace.xxl),
-                            LinkWord(
-                              label: 'ADD TO LIST',
-                              style: BType.key.copyWith(
-                                color: BColor.text,
-                                letterSpacing: 1.8,
+                          return Row(
+                            children: [
+                              Expanded(
+                                child: PaperButton(
+                                  label: liked ? 'LIKED' : 'LIKE',
+                                  filled: false,
+                                  marked: liked,
+                                  onTap: toggle,
+                                ),
                               ),
-                              onTap: () => showAddToList(context, track),
-                            ),
-                          ],
-                        ),
+                              const SizedBox(width: BSpace.sm),
+                              Expanded(
+                                child: PaperButton(
+                                  label: 'ADD TO LIST',
+                                  filled: false,
+                                  onTap: () => showAddToList(context, track),
+                                ),
+                              ),
+                            ],
+                          );
+                        }),
                       ],
                     ),
                   ),
@@ -566,45 +557,6 @@ class _Transport extends StatelessWidget {
 }
 
 /// The licence line that has to travel with every track.
-/// A small brass lozenge: empty when the track is not kept, filled and stamped
-/// when it is. It is a target in its own right, not decoration.
-class _LikeMark extends StatelessWidget {
-  const _LikeMark({required this.filled, required this.onTap});
-
-  final bool filled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: 24,
-        height: 24,
-        child: Center(
-          child: Transform.rotate(
-            angle: 0.7853981634,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Motion.out,
-              width: 11,
-              height: 11,
-              decoration: BoxDecoration(
-                color: filled ? BColor.brass : Colors.transparent,
-                border: Border.all(
-                  color: filled ? BColor.brass : BColor.textSoft,
-                  width: 1.1,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Says, on the player itself, that the notification permission is off, and
 /// gives him the one route back to it. Silence here looked like a broken app.
 class _NotificationsNote extends StatelessWidget {

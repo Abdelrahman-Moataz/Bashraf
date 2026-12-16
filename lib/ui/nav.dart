@@ -141,14 +141,41 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
                 pl.downloadTrack(track);
               });
             }(),
-            _item(ctx, LibraryScope.read(context).isLiked(track.id) ? 'Remove from liked' : 'Like this track', () {
-              Navigator.of(ctx).pop();
-              LibraryScope.read(context).toggleLike(track);
-            }),
-            _item(ctx, 'Add to a list', () {
-              Navigator.of(ctx).pop();
-              showAddToList(context, track);
-            }),
+            // The two things he does with a track, as ruled blocks rather than
+            // a line of text that reads as a label.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: PaperButton(
+                      label: LibraryScope.read(context).isLiked(track.id)
+                          ? 'LIKED'
+                          : 'LIKE',
+                      filled: false,
+                      marked: LibraryScope.read(context).isLiked(track.id),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        LibraryScope.read(context).toggleLike(track);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: BSpace.sm),
+                  Expanded(
+                    child: PaperButton(
+                      label: 'ADD TO LIST',
+                      filled: false,
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        showAddToList(context, track);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Rule(),
             _item(ctx, 'Credit and licence', () {
               Navigator.of(ctx).pop();
               showCreditSheet(

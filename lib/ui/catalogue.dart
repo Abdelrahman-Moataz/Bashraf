@@ -144,12 +144,16 @@ class PaperButton extends StatefulWidget {
     required this.onTap,
     this.filled = true,
     this.icon,
+    this.marked,
   });
 
   final String label;
   final VoidCallback? onTap;
   final bool filled;
   final IconData? icon;
+
+  /// null for no mark, false for an empty one, true for a filled brass stamp.
+  final bool? marked;
 
   @override
   State<PaperButton> createState() => _PaperButtonState();
@@ -184,6 +188,10 @@ class _PaperButtonState extends State<PaperButton> {
           children: [
             if (widget.icon != null) ...[
               Icon(widget.icon, size: 17, color: fg),
+              const SizedBox(width: BSpace.sm),
+            ],
+            if (widget.marked != null) ...[
+              _StampMark(filled: widget.marked!, color: fg),
               const SizedBox(width: BSpace.sm),
             ],
             Text(
@@ -243,6 +251,31 @@ class _LinkWordState extends State<LinkWord> {
           decoration: TextDecoration.underline,
           decorationColor: _down ? BColor.brass : BColor.brassDim,
           decorationThickness: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// The little lozenge that carries a kept state inside a button: an empty rule
+/// when off, a filled stamp when on. The word alone read as a caption.
+class _StampMark extends StatelessWidget {
+  const _StampMark({required this.filled, required this.color});
+
+  final bool filled;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: 0.7853981634,
+      child: AnimatedContainer(
+        duration: Motion.instant,
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(
+          color: filled ? color : Colors.transparent,
+          border: Border.all(color: color, width: 1.1),
         ),
       ),
     );
