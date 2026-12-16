@@ -16,6 +16,12 @@ class Notifications extends ChangeNotifier {
   Future<void> ensureAsked() async {
     if (_asked) return;
     _asked = true;
+    // The browser has no such permission; there is nothing to ask and nothing
+    // to warn about there.
+    if (kIsWeb) {
+      _granted = null;
+      return;
+    }
     try {
       final status = await Permission.notification.status;
       if (status.isGranted) {

@@ -211,6 +211,13 @@ class _Body extends StatelessWidget {
     final position = player.index + 1;
     final total = player.queue.length;
 
+    // The plate is the hero of this page: whole, never cropped, and sized so
+    // the rest of the screen still fits a phone without scrolling. A clipped
+    // cover reads as a bug, not as a crop.
+    final screenH = MediaQuery.of(context).size.height;
+    final side =
+        (width * 0.94).clamp(200.0, (screenH - 500).clamp(200.0, 460.0));
+
     return SafeArea(
       bottom: false,
       child: Column(
@@ -260,22 +267,24 @@ class _Body extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SizedBox(
-                    width: width,
-                    height: width,
-                    child: arrived
-                        ? Image.network(
-                            track.art(600),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const ColoredBox(color: BColor.surfaceHigh),
-                          )
-                        : const ColoredBox(color: Colors.transparent),
+                  Center(
+                    child: SizedBox(
+                      width: side,
+                      height: side,
+                      child: arrived
+                          ? Image.network(
+                              track.art(600),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                                  const ColoredBox(color: BColor.surfaceHigh),
+                            )
+                          : const ColoredBox(color: Colors.transparent),
+                    ),
                   ),
                   const Rule(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                        BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
+                        BSpace.gutter, BSpace.md, BSpace.gutter, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -365,7 +374,7 @@ class _Body extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: BSpace.xxl),
+                  const SizedBox(height: BSpace.lg),
                   _Progress(player: player),
                   const SizedBox(height: BSpace.md),
                   _Transport(
@@ -395,7 +404,7 @@ class _Body extends StatelessWidget {
                   ),
                   const Rule(),
                   _UpNext(player: player),
-                  const SizedBox(height: BSpace.xxl),
+                  const SizedBox(height: BSpace.sm),
                 ],
               ),
             ),
