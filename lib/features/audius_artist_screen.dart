@@ -203,6 +203,7 @@ class _Body extends StatelessWidget {
             final t = tracks[i];
             return TrackRow(
               track: t,
+              number: i + 1,
               showArt: false,
               isCurrent: player.current?.id == t.id,
               isPlaying: player.playing,
