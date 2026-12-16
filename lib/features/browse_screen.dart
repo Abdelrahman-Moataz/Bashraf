@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/api/audius.dart';
 import '../core/api/jamendo.dart';
 import '../core/api/models.dart';
 import '../core/catalog.dart';
@@ -25,6 +26,12 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
   Future<_BrowseData> _load() async {
     final api = Jamendo.instance;
+    // The Arabic shelf's count is fetched alongside the rest, and its failure
+    // is not the page's failure: the entry still leads somewhere.
+    final arabicFuture = Audius.instance
+        .artistsFromTracks('عربي', limit: 20)
+        .then((a) => a.length)
+        .catchError((Object _) => 0);
     final results = await Future.wait([
       api.tracks(limit: 12, order: 'popularity_month'),
       api.albums(limit: 12, order: 'releasedate_desc'),
@@ -34,6 +41,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
       popular: results[0] as List<Track>,
       fresh: results[1] as List<Album>,
       artists: results[2] as List<Artist>,
+      arabicArtists: await arabicFuture,
     );
   }
 
@@ -61,10 +69,19 @@ class _BrowseScreenState extends State<BrowseScreen> {
 }
 
 class _BrowseData {
-  _BrowseData({required this.popular, required this.fresh, required this.artists});
+  _BrowseData({
+    required this.popular,
+    required this.fresh,
+    required this.artists,
+    this.arabicArtists = 0,
+  });
   final List<Track> popular;
   final List<Album> fresh;
   final List<Artist> artists;
+
+  /// How many artists the Arabic shelf actually has behind it, so the entry on
+  /// this page says something rather than pointing at a heading.
+  final int arabicArtists;
 }
 
 class _Content extends StatelessWidget {
@@ -265,8 +282,12 @@ class _Content extends StatelessWidget {
         const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
         // The Arabic shelf lives on Audius; this is the way in to it.
         SliverToBoxAdapter(
-          child: Pressable(
-            onTap: () => openAudiusShelf(context),
+          child: Semantics(
+            container: true,
+            button: true,
+            label: 'Arabic shelf on Audius',
+            child: Pressable(
+              onTap: () => openAudiusShelf(context),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
                   BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
@@ -279,9 +300,13 @@ class _Content extends StatelessWidget {
                         Text('IV  ARABIC',
                             style: BType.key.copyWith(color: BColor.brass)),
                         const SizedBox(height: BSpace.xs),
-                        Text('On Audius · artist-uploaded · OML',
-                            style: BType.monoSmall
-                                .copyWith(color: BColor.textSoft)),
+                        Text(
+                          data.arabicArtists > 0
+                              ? '${data.arabicArtists} ARTISTS · ON AUDIUS · OML'
+                              : 'ON AUDIUS · ARTIST-UPLOADED · OML',
+                          style: BType.monoSmall
+                              .copyWith(color: BColor.textSoft),
+                        ),
                       ],
                     ),
                   ),
@@ -289,6 +314,7 @@ class _Content extends StatelessWidget {
                       size: 15, color: BColor.textMute),
                 ],
               ),
+            ),
             ),
           ),
         ),
