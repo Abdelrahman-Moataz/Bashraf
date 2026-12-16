@@ -10,6 +10,7 @@ const List<Tag> kGenres = [
   Tag('hiphop', 'Hip hop'),
   Tag('rock', 'Rock'),
   Tag('rnb', 'R&B'),
+  Tag('soul', 'Soul'),
   Tag('jazz', 'Jazz'),
   Tag('classical', 'Classical'),
   Tag('folk', 'Folk'),
@@ -32,6 +33,7 @@ const List<Tag> kMoods = [
   Tag('peaceful', 'Peaceful'),
   Tag('uplifting', 'Uplifting'),
   Tag('nostalgic', 'Nostalgic'),
+  Tag('relaxing', 'Cozy'),
 ];
 
 /// Stable per-tag colour, so a genre tile always looks like itself.

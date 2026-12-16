@@ -25,6 +25,31 @@ class AudiusResults {
   static const empty = AudiusResults(tracks: [], seen: 0, dropped: 0);
 }
 
+class AudiusArtist {
+  const AudiusArtist({
+    required this.id,
+    required this.name,
+    required this.handle,
+    required this.trackCount,
+    required this.followers,
+    required this.bio,
+    required this.picture,
+  });
+
+  final String id;
+  final String name;
+  final String handle;
+  final int trackCount;
+  final int followers;
+  final String bio;
+  final String picture;
+
+  String art([int px = 600]) {
+    if (picture.isEmpty) return '';
+    return picture.replaceAll(RegExp(r'\\d+x\\d+'), '${px}x$px');
+  }
+}
+
 class Audius {
   Audius._();
   static final Audius instance = Audius._();
@@ -41,6 +66,10 @@ class Audius {
   /// The same word is written several ways. حبيبى and حبيبي are one query once
   /// the marks and the letter shapes are unified, which is what the catalogue
   /// behind this needs before it will match either.
+  /// 'audius:user:ePxqm' back to 'ePxqm', the id the API takes.
+  static String bareUserId(String artistId) =>
+      artistId.replaceFirst('${idPrefix}user:', '');
+
   static String normalise(String q) {
     var s = q;
     s = s.replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]'), '');
@@ -116,6 +145,93 @@ class Audius {
       if (t != null) out.add(t);
     }
     return AudiusResults(tracks: out, seen: rows.length, dropped: dropped);
+  }
+
+  /// One artist, by the id this client hands out (without the prefix).
+  Future<AudiusArtist?> artist(String id) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '$_base/users/$id',
+      queryParameters: {'app_name': _app},
+    );
+    final data = res.data?['data'];
+    if (data is! Map) return null;
+    return _artist(data.cast<String, dynamic>());
+  }
+
+  /// Everything that artist has published, newest first as Audius orders it.
+  Future<List<Track>> artistTracks(String id, {int limit = 40}) async {
+    final res = await _dio.get<Map<String, dynamic>>(
+      '$_base/users/$id/tracks',
+      queryParameters: {'app_name': _app, 'limit': limit},
+    );
+    final rows = ((res.data?['data'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        .toList();
+    final out = <Track>[];
+    for (final r in rows) {
+      if (!_playable(r) || _isRip(r)) continue;
+      final t = _track(r);
+      if (t != null) out.add(t);
+    }
+    return out;
+  }
+
+  /// Artists matching a query. This is what makes the Arabic side browsable:
+  /// Audius has no Arabic genre, so artists are the way in.
+  Future<List<AudiusArtist>> searchArtists(String query, {int limit = 8}) async {
+    final q = normalise(query);
+    if (q.isEmpty) return const [];
+    final res = await _dio.get<Map<String, dynamic>>(
+      '$_base/users/search',
+      queryParameters: {'query': q, 'app_name': _app, 'limit': limit},
+    );
+    return ((res.data?['data'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => _artist(e.cast<String, dynamic>()))
+        .toList();
+  }
+
+  /// Artists that actually come up when people play this word.
+  ///
+  /// Searching users directly surfaces pages that are named after a word but
+  /// have nothing in them; the artists behind real tracks are the honest
+  /// answer to "who is on this shelf".
+  Future<List<AudiusArtist>> artistsFromTracks(String query, {int limit = 20}) async {
+    final q = normalise(query);
+    if (q.isEmpty) return const [];
+    final res = await _dio.get<Map<String, dynamic>>(
+      '$_base/tracks/search',
+      queryParameters: {'query': q, 'app_name': _app, 'limit': limit},
+    );
+    final rows = ((res.data?['data'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((e) => e.cast<String, dynamic>())
+        .toList();
+    final seen = <String>{};
+    final out = <AudiusArtist>[];
+    for (final r in rows) {
+      if (!_playable(r) || _isRip(r)) continue;
+      final u = (r['user'] as Map?)?.cast<String, dynamic>();
+      if (u == null) continue;
+      final a = _artist(u);
+      if (a.id.isEmpty) continue;
+      if (seen.add(a.id)) out.add(a);
+    }
+    return out;
+  }
+
+  AudiusArtist _artist(Map<String, dynamic> j) {
+    final pic = (j['profile_picture'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return AudiusArtist(
+      id: '${j['id'] ?? ''}',
+      name: _unescape('${j['name'] ?? j['handle'] ?? ''}'),
+      handle: '${j['handle'] ?? ''}',
+      trackCount: (j['track_count'] as num?)?.toInt() ?? 0,
+      followers: (j['follower_count'] as num?)?.toInt() ?? 0,
+      bio: '${j['bio'] ?? ''}'.trim(),
+      picture: '${pic['480x480'] ?? pic['150x150'] ?? ''}',
+    );
   }
 
   Track? _track(Map<String, dynamic> j) {

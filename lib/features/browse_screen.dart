@@ -262,6 +262,36 @@ class _Content extends StatelessWidget {
           ),
         ),
 
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+        // The Arabic shelf lives on Audius; this is the way in to it.
+        SliverToBoxAdapter(
+          child: Pressable(
+            onTap: () => openAudiusShelf(context),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('IV  ARABIC',
+                            style: BType.key.copyWith(color: BColor.brass)),
+                        const SizedBox(height: BSpace.xs),
+                        Text('On Audius · artist-uploaded · OML',
+                            style: BType.monoSmall
+                                .copyWith(color: BColor.textSoft)),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.arrow_outward_rounded,
+                      size: 15, color: BColor.textMute),
+                ],
+              ),
+            ),
+          ),
+        ),
         const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
         SliverToBoxAdapter(child: _NewShelf(albums: data.fresh)),
         const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
@@ -270,7 +300,7 @@ class _Content extends StatelessWidget {
 
         SliverToBoxAdapter(
           child: SectionMark(
-            number: 'VI',
+            number: 'VII',
             label: 'Popular now',
             trailing: 'Shuffle',
           ),
@@ -339,7 +369,7 @@ class _NewShelf extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionMark(number: 'IV', label: 'New on Jamendo'),
+        const SectionMark(number: 'V', label: 'New on Jamendo'),
         const SizedBox(height: BSpace.lg),
         SizedBox(
           height: 246,
@@ -372,7 +402,7 @@ class _ArtistIndex extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionMark(number: 'V', label: 'Artists'),
+        const SectionMark(number: 'VI', label: 'Artists'),
         const SizedBox(height: BSpace.sm),
         for (final a in artists)
           Column(

@@ -8,7 +8,10 @@ import '../core/downloads/downloads.dart';
 import '../core/library/library_store.dart';
 import '../core/player/controller.dart';
 import '../features/album_screen.dart';
+import '../core/api/audius.dart';
 import '../features/artist_screen.dart';
+import '../features/audius_artist_screen.dart';
+import '../features/audius_shelf_screen.dart';
 import '../features/tag_screen.dart';
 import 'catalogue.dart';
 import 'credit_sheet.dart';
@@ -67,6 +70,17 @@ void openAlbum(BuildContext context, String id) {
   // so this does nothing rather than pretending.
   if (id.isEmpty) return;
   Navigator.of(context).push(paperRoute(AlbumScreen(albumId: id)));
+}
+
+void openAudiusShelf(BuildContext context) {
+  Navigator.of(context).push(paperRoute(const AudiusShelfScreen()));
+}
+
+/// An artist on the Audius shelf, in the app's own page rather than the browser.
+void openAudiusArtist(BuildContext context, String artistId) {
+  Navigator.of(context).push(paperRoute(
+    AudiusArtistScreen(artistId: Audius.bareUserId(artistId)),
+  ));
 }
 
 void openArtist(BuildContext context, String id) {

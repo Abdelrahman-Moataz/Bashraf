@@ -6,6 +6,7 @@ import '../core/api/models.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
 import 'catalogue.dart';
+import 'nav.dart';
 import 'format.dart';
 import 'pressable.dart';
 
@@ -72,14 +73,10 @@ class _Colophon extends StatelessWidget {
     final share = track.shareUrl.isEmpty ? track.shortUrl : track.shareUrl;
     final via = track.isAudius ? 'Audius' : 'Jamendo';
     final credit = '"${track.name}" by ${track.artistName}, via $via';
-    final artistTap = (track.isAudius && track.shortUrl.isNotEmpty)
-        ? () async {
-            final uri = Uri.tryParse(track.shortUrl);
-            if (uri != null) {
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-            }
-          }
-        : onOpenArtist;
+    // An Audius artist opens in the app's own page now; Jamendo's keeps its
+    // existing route.
+    final artistTap =
+        track.isAudius ? () => openAudiusArtist(context, track.artistId) : onOpenArtist;
 
     return Container(
       decoration: const BoxDecoration(
