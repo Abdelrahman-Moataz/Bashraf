@@ -636,7 +636,7 @@ class _CreditStrip extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                '${track.artistName.toUpperCase()}  ·  JAMENDO  ·  ${licenceLabel(track.licenseUrl).toUpperCase()}',
+                '${track.artistName.toUpperCase()}  ·  ${track.isAudius ? 'AUDIUS  ·  OML' : 'JAMENDO  ·  ${licenceLabel(track.licenseUrl).toUpperCase()}'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: BType.monoSmall.copyWith(fontSize: 9, letterSpacing: 0.8),
