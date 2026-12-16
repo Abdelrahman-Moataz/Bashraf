@@ -1,7 +1,18 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// The signing key lives outside this repository; key.properties is ignored by
+// git and only holds paths, never the password itself.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -29,13 +40,29 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = File(keystoreProperties["storePasswordFile"] as String)
+                    .readText().trim()
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             // Signed with the debug key for now, so a release build installs
             // without a keystore. R8 is off: this machine has 1 GB of memory and
             // R8 does not fit in a build window; the APK stays small enough
             // because only one architecture is packaged.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
         }
