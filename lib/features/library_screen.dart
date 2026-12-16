@@ -385,11 +385,17 @@ class _QualityRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 22,
+                  width: 30,
                   child: selected
-                      ? Transform.rotate(
-                          angle: 0.785398,
-                          child: Container(width: 6, height: 6, color: BColor.brass),
+                      ? Align(
+                          alignment: Alignment.topLeft,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Transform.rotate(
+                              angle: 0.785398,
+                              child: Container(width: 6, height: 6, color: BColor.brass),
+                            ),
+                          ),
                         )
                       : null,
                 ),
