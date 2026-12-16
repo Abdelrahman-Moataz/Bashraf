@@ -93,6 +93,30 @@ class Track {
     return audio.replaceAll('format=flac', 'format=mp32');
   }
 
+  /// A copy carrying a different row number, for lists that number their own
+  /// rows (an artist page, for instance) rather than the catalogue's order.
+  Track numbered(int position) => Track(
+        id: id,
+        name: name,
+        duration: duration,
+        artistId: artistId,
+        artistName: artistName,
+        albumId: albumId,
+        albumName: albumName,
+        image: image,
+        audio: audio,
+        shareUrl: shareUrl,
+        shortUrl: shortUrl,
+        licenseUrl: licenseUrl,
+        position: position,
+        releaseDate: releaseDate,
+        genres: genres,
+        moods: moods,
+        instruments: instruments,
+        vocal: vocal,
+        source: source,
+      );
+
   /// Written to the device's library file, so a track saved today still opens
   /// tomorrow with no network.
   Map<String, dynamic> toJson() => {
