@@ -70,7 +70,16 @@ class _Colophon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final share = track.shareUrl.isEmpty ? track.shortUrl : track.shareUrl;
-    final credit = '"${track.name}" by ${track.artistName}, via Jamendo';
+    final via = track.isAudius ? 'Audius' : 'Jamendo';
+    final credit = '"${track.name}" by ${track.artistName}, via $via';
+    final artistTap = (track.isAudius && track.shortUrl.isNotEmpty)
+        ? () async {
+            final uri = Uri.tryParse(track.shortUrl);
+            if (uri != null) {
+              await launchUrl(uri, mode: LaunchMode.externalApplication);
+            }
+          }
+        : onOpenArtist;
 
     return Container(
       decoration: const BoxDecoration(
@@ -106,10 +115,14 @@ class _Colophon extends StatelessWidget {
           const Rule(color: BColor.brassDim),
           const SizedBox(height: BSpace.lg),
 
-          _Entry(label: 'Artist', value: track.artistName, onTap: onOpenArtist),
-          _Entry(label: 'Album', value: track.albumName, onTap: onOpenAlbum),
-          _Entry(label: 'Licence', value: licenceLabel(track.licenseUrl)),
-          _Entry(label: 'Source', value: 'Jamendo'),
+          _Entry(label: 'Artist', value: track.artistName, onTap: artistTap),
+          if (track.albumId.isNotEmpty)
+            _Entry(label: 'Album', value: track.albumName, onTap: onOpenAlbum),
+          _Entry(
+            label: 'Licence',
+            value: track.isAudius ? 'OML · Open Music License' : licenceLabel(track.licenseUrl),
+          ),
+          _Entry(label: 'Source', value: via),
           _Entry(label: 'Catalogue', value: track.id),
           if (track.releaseDate.isNotEmpty)
             _Entry(label: 'Released', value: track.releaseDate),
@@ -134,7 +147,7 @@ class _Colophon extends StatelessWidget {
             children: [
               Expanded(
                 child: PaperButton(
-                  label: 'Open on Jamendo',
+                  label: 'Open on $via',
                   icon: Icons.open_in_new_rounded,
                   onTap: () async {
                     final uri = Uri.tryParse(share);
@@ -171,8 +184,11 @@ class _Colophon extends StatelessWidget {
           const Rule(),
           const SizedBox(height: BSpace.md),
           Text(
-            'Music shared by the artist under the licence above and published '
-            'through Jamendo. Nothing here is streamed from a private copy.',
+            track.isAudius
+                ? 'Music shared by the artist on Audius under its Open Music '
+                    'License. Nothing here is streamed from a private copy.'
+                : 'Music shared by the artist under the licence above and published '
+                    'through Jamendo. Nothing here is streamed from a private copy.',
             style: BType.body.copyWith(color: BColor.textSoft, height: 1.55),
           ),
           const SizedBox(height: BSpace.md),

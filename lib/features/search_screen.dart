@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../core/api/jamendo.dart';
+import '../core/api/audius.dart';
 import '../core/api/models.dart';
 import '../core/catalog.dart';
 import '../core/design/tokens.dart';
@@ -37,6 +38,7 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Track> _tracks = const [];
   List<Album> _albums = const [];
   List<Artist> _artists = const [];
+  AudiusResults _audius = AudiusResults.empty;
 
   @override
   void initState() {
@@ -61,6 +63,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _tracks = const [];
         _albums = const [];
         _artists = const [];
+        _audius = AudiusResults.empty;
         _error = null;
         _loading = false;
       });
@@ -77,6 +80,12 @@ class _SearchScreenState extends State<SearchScreen> {
       _loading = true;
       _error = null;
     });
+    // The second shelf answers separately, so a failure in either catalogue
+    // still leaves the other one's results on screen.
+    final audiusFuture = Audius.instance
+        .search(term, limit: 20)
+        .catchError((Object _) => AudiusResults.empty);
+
     try {
       final api = Jamendo.instance;
       final results = await Future.wait([
@@ -84,17 +93,21 @@ class _SearchScreenState extends State<SearchScreen> {
         api.albums(search: term, limit: 12),
         api.artists(search: term, limit: 8),
       ]);
+      final aud = await audiusFuture;
       if (!mounted || myGen != _gen) return;
       setState(() {
         _tracks = results[0] as List<Track>;
         _albums = results[1] as List<Album>;
         _artists = results[2] as List<Artist>;
+        _audius = aud;
         _loading = false;
       });
     } catch (e) {
+      final aud = await audiusFuture;
       if (!mounted || myGen != _gen) return;
       setState(() {
         _error = '$e';
+        _audius = aud;
         _loading = false;
       });
     }
@@ -104,7 +117,11 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final player = PlayerScope.of(context);
     final hasQuery = _query.trim().isNotEmpty;
-    final empty = !_loading && _tracks.isEmpty && _albums.isEmpty && _artists.isEmpty;
+    final empty = !_loading &&
+        _tracks.isEmpty &&
+        _albums.isEmpty &&
+        _artists.isEmpty &&
+        _audius.tracks.isEmpty;
 
     return Scaffold(
       backgroundColor: BColor.ink,
@@ -295,6 +312,50 @@ class _SearchScreenState extends State<SearchScreen> {
                     isCurrent: player.current?.id == t.id,
                     isPlaying: player.playing,
                     onTap: () => player.play(_tracks, i),
+                    onMore: () => showTrackMenu(context, t),
+                  );
+                },
+              ),
+            ],
+            if (_audius.tracks.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              const SliverToBoxAdapter(
+                  child: SectionMark(number: 'IV', label: 'Audius')),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      BSpace.gutter, 0, BSpace.gutter, BSpace.sm),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'ARTIST-UPLOADED · OML',
+                          style: BType.monoSmall.copyWith(
+                              fontSize: 9, color: BColor.textMute, letterSpacing: 1.2),
+                        ),
+                      ),
+                      // The filter, in plain numbers, so it is visible rather
+                      // than assumed.
+                      if (_audius.dropped > 0)
+                        Text(
+                          '${_audius.dropped} OF ${_audius.seen} HIDDEN AS RE-UPLOADS',
+                          style: BType.monoSmall.copyWith(
+                              fontSize: 9, color: BColor.brassDim, letterSpacing: 1.1),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverList.builder(
+                itemCount: _audius.tracks.length,
+                itemBuilder: (context, i) {
+                  final t = _audius.tracks[i];
+                  return TrackRow(
+                    track: t,
+                    showArt: true,
+                    isCurrent: player.current?.id == t.id,
+                    isPlaying: player.playing,
+                    onTap: () => player.play(_audius.tracks, i),
                     onMore: () => showTrackMenu(context, t),
                   );
                 },

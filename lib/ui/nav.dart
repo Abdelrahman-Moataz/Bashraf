@@ -63,10 +63,16 @@ void openPlayer(BuildContext context) {
 }
 
 void openAlbum(BuildContext context, String id) {
+  // An Audius row has no album page yet: an empty id would only draw an error,
+  // so this does nothing rather than pretending.
+  if (id.isEmpty) return;
   Navigator.of(context).push(paperRoute(AlbumScreen(albumId: id)));
 }
 
 void openArtist(BuildContext context, String id) {
+  // Audius artists are opened from the credit sheet, in the browser, until
+  // this shelf has its own artist page.
+  if (id.startsWith('audius:')) return;
   Navigator.of(context).push(paperRoute(ArtistScreen(artistId: id)));
 }
 

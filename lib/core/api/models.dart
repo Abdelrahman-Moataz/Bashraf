@@ -1,5 +1,8 @@
 /// Jamendo payloads, narrowed to what the app actually uses.
 class Track {
+  static const sourceJamendo = 'jamendo';
+  static const sourceAudius = 'audius';
+
   const Track({
     required this.id,
     required this.name,
@@ -19,6 +22,7 @@ class Track {
     required this.moods,
     required this.instruments,
     required this.vocal,
+    this.source = sourceJamendo,
   });
 
   final String id;
@@ -39,6 +43,12 @@ class Track {
   final List<String> moods;
   final List<String> instruments;
   final String vocal;
+
+  /// Which shelf this came from. Ids are namespaced by it, so a like, a list
+  /// entry and a downloaded file can never collide across the two catalogues.
+  final String source;
+
+  bool get isAudius => source == sourceAudius;
 
   factory Track.fromJson(Map<String, dynamic> j) {
     final mi = (j['musicinfo'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -64,6 +74,7 @@ class Track {
       moods: list(tags['vartags']),
       instruments: list(tags['instruments']),
       vocal: (mi['vocalinstrumental'] ?? '').toString(),
+      source: (j['source'] ?? sourceJamendo).toString(),
     );
   }
 
@@ -103,6 +114,7 @@ class Track {
         'moods': moods,
         'instruments': instruments,
         'vocal': vocal,
+        'source': source,
       };
 }
 
