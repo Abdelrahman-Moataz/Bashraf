@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:just_audio/just_audio.dart';
+
+import '../api/models.dart';
+import '../art/palette.dart';
+import '../library/library_store.dart';
+import 'handler.dart';
+
+/// The single place the UI reads playback from.
+class PlayerController extends ChangeNotifier {
+  PlayerController(this.handler, this.library) {
+    _subs.add(handler.player.playerStateStream.listen((_) => notifyListeners()));
+    _subs.add(handler.player.currentIndexStream.listen((_) {
+      _loadPalette();
+      final t = current;
+      if (t != null && !_restoring) library.recordPlay(t);
+      notifyListeners();
+    }));
+    // Remember the place, a few times a minute rather than every frame.
+    _subs.add(handler.player.positionStream.listen(_maybeRemember));
+  }
+
+  final BashrafHandler handler;
+  final Library library;
+
+  bool _restoring = false;
+  DateTime _lastRemember = DateTime.fromMillisecondsSinceEpoch(0);
+  final List<StreamSubscription<dynamic>> _subs = [];
+
+  ArtPalette palette = ArtPalette.fallback;
+
+  AudioPlayer get player => handler.player;
+  Track? get current => handler.current;
+  List<Track> get queue => handler.tracks;
+  int get index => handler.index;
+  bool get playing => handler.player.playing;
+  bool get hasTrack => current != null;
+
+  Duration get duration =>
+      handler.player.duration ?? current?.duration ?? Duration.zero;
+
+  Stream<Duration> get positionStream => handler.player.positionStream;
+
+  /// Replaces the queue and starts playing at [start].
+  Future<void> play(List<Track> list, int start) async {
+    await handler.start(list, start);
+    notifyListeners();
+  }
+
+  Future<void> toggle() async {
+    if (handler.player.playing) {
+      await handler.player.pause();
+    } else {
+      if (handler.player.processingState == ProcessingState.completed) {
+        await handler.player.seek(Duration.zero);
+      }
+      await handler.player.play();
+    }
+    notifyListeners();
+  }
+
+  Future<void> next() async {
+    await handler.skipToNext();
+    notifyListeners();
+  }
+
+  Future<void> previous() async {
+    await handler.skipToPrevious();
+    notifyListeners();
+  }
+
+  Future<void> jumpTo(int i) async {
+    await handler.skipToQueueItem(i);
+    notifyListeners();
+  }
+
+  /// Moves a track within the queue. The playing track keeps playing; only
+  /// the running order changes.
+  Future<void> reorder(int oldIndex, int newIndex) async {
+    await handler.move(oldIndex, newIndex);
+    notifyListeners();
+  }
+
+  Future<void> seekFraction(double f) async {
+    final d = duration;
+    if (d.inMilliseconds <= 0) return;
+    await handler.seek(Duration(milliseconds: (d.inMilliseconds * f).round()));
+  }
+
+  void _maybeRemember(Duration pos) {
+    final t = current;
+    if (t == null || _restoring) return;
+    final now = DateTime.now();
+    if (now.difference(_lastRemember).inSeconds < 4) return;
+    _lastRemember = now;
+    library.setResume(queue, index, pos);
+  }
+
+  /// Picks up where he stopped: the queue is back, paused at the same second.
+  Future<void> restore(ResumeState state) async {
+    _restoring = true;
+    try {
+      await handler.restore(state.queue, state.index, state.position);
+      await _loadPalette();
+    } finally {
+      _restoring = false;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _loadPalette() async {
+    final t = current;
+    if (t == null) {
+      palette = ArtPalette.fallback;
+      return;
+    }
+    final cached = ArtPalette.cached(t.art(600));
+    if (cached != null) {
+      palette = cached;
+      notifyListeners();
+      return;
+    }
+    palette = ArtPalette.fallback;
+    final fresh = await ArtPalette.of(t.art(600));
+    if (handler.current?.id == t.id) {
+      palette = fresh;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
+  }
+}
+
+/// Makes the player reachable from anywhere without a package.
+class PlayerScope extends InheritedNotifier<PlayerController> {
+  const PlayerScope({
+    super.key,
+    required PlayerController controller,
+    required super.child,
+  }) : super(notifier: controller);
+
+  static PlayerController of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<PlayerScope>();
+    assert(scope != null, 'PlayerScope is missing above this widget');
+    return scope!.notifier!;
+  }
+
+  /// Read without subscribing, for callbacks.
+  static PlayerController read(BuildContext context) {
+    final scope = context.getInheritedWidgetOfExactType<PlayerScope>();
+    return scope!.notifier!;
+  }
+}

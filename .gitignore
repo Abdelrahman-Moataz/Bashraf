@@ -1,0 +1,30 @@
+# Flutter and Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.vscode/
+
+# Android build output and signing
+android/.gradle/
+android/local.properties
+android/app/release/
+android/app/debug/
+android/.cxx/
+*.jks
+*.keystore
+key.properties
+
+# Never commit the catalogue credentials. The client id is passed at build time
+# with --dart-define and is not written into the source.
+.env
+*.env
+secrets/
+*.pem
+
+# Build symbols
+*.symbols
+*.debug

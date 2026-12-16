@@ -1,0 +1,377 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../core/api/jamendo.dart';
+import '../core/api/models.dart';
+import '../core/catalog.dart';
+import '../core/design/tokens.dart';
+import '../core/design/type.dart';
+import '../core/player/controller.dart';
+import '../ui/catalogue.dart';
+import '../ui/nav.dart';
+import '../ui/pressable.dart';
+import '../ui/skeleton.dart';
+import '../ui/track_row.dart';
+
+class SearchScreen extends StatefulWidget {
+  const SearchScreen({super.key, this.initialQuery = ''});
+  final String initialQuery;
+
+  @override
+  State<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends State<SearchScreen> {
+  late final TextEditingController _text = TextEditingController(text: widget.initialQuery);
+  final FocusNode _focus = FocusNode();
+  Timer? _debounce;
+
+  String _query = '';
+  bool _loading = false;
+  String? _error;
+  List<Track> _tracks = const [];
+  List<Album> _albums = const [];
+  List<Artist> _artists = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _query = widget.initialQuery;
+    if (_query.trim().isNotEmpty) _run(_query);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String v) {
+    _debounce?.cancel();
+    setState(() => _query = v);
+    if (v.trim().isEmpty) {
+      setState(() {
+        _tracks = const [];
+        _albums = const [];
+        _artists = const [];
+        _error = null;
+        _loading = false;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 380), () => _run(v));
+  }
+
+  Future<void> _run(String q) async {
+    final term = q.trim();
+    if (term.isEmpty) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final api = Jamendo.instance;
+      final results = await Future.wait([
+        api.tracks(search: term, limit: 20, order: 'popularity_month'),
+        api.albums(search: term, limit: 12),
+        api.artists(search: term, limit: 8),
+      ]);
+      if (!mounted || _text.text.trim() != term) return;
+      setState(() {
+        _tracks = results[0] as List<Track>;
+        _albums = results[1] as List<Album>;
+        _artists = results[2] as List<Artist>;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final player = PlayerScope.of(context);
+    final hasQuery = _query.trim().isNotEmpty;
+    final empty = !_loading && _tracks.isEmpty && _albums.isEmpty && _artists.isEmpty;
+
+    return Scaffold(
+      backgroundColor: BColor.ink,
+      body: SafeArea(
+        bottom: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('BASHRAF',
+                        style: BType.key.copyWith(color: BColor.text, fontSize: 13, letterSpacing: 6)),
+                    const SizedBox(height: BSpace.md),
+                    Text('Search', style: BType.serif.copyWith(fontSize: 34)),
+                    const SizedBox(height: BSpace.lg),
+                    Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.transparent,
+                        border: Border.all(color: _focus.hasFocus ? BColor.brass : BColor.line),
+                      ),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: BSpace.lg),
+                          const Icon(Icons.search_rounded, size: 20, color: BColor.textMute),
+                          const SizedBox(width: BSpace.md),
+                          Expanded(
+                            child: TextField(
+                              controller: _text,
+                              focusNode: _focus,
+                              onChanged: _onChanged,
+                              onSubmitted: _run,
+                              textInputAction: TextInputAction.search,
+                              style: BType.body.copyWith(color: BColor.text, fontSize: 15),
+                              cursorColor: BColor.brass,
+                              decoration: InputDecoration(
+                                isDense: true,
+                                border: InputBorder.none,
+                                hintText: 'Tracks, albums, artists',
+                                hintStyle: BType.body.copyWith(color: BColor.textMute),
+                              ),
+                            ),
+                          ),
+                          if (hasQuery)
+                            Pressable(
+                              haptic: false,
+                              onTap: () {
+                                _text.clear();
+                                _onChanged('');
+                              },
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: BSpace.md),
+                                child: Icon(Icons.close_rounded, size: 18, color: BColor.textMute),
+                              ),
+                            ),
+                          const SizedBox(width: BSpace.sm),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!hasQuery) ..._suggestions(context),
+
+            // Loading is the page's own shape, drawn from rules.
+            if (hasQuery && _loading) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              SliverList.builder(
+                itemCount: 7,
+                itemBuilder: (_, __) => const SkeletonRow(art: true, index: false),
+              ),
+            ],
+
+            if (hasQuery && _error != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      BSpace.gutter, BSpace.xxl, BSpace.gutter, BSpace.xl),
+                  child: RuledEmpty(
+                    label: 'The catalogue',
+                    title: 'The search did not go through.',
+                    note: _error!,
+                    action: 'Try again',
+                    onAction: () => _run(_query),
+                  ),
+                ),
+              ),
+
+            if (hasQuery && !_loading && empty && _error == null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      BSpace.gutter, BSpace.xxl, BSpace.gutter, BSpace.xl),
+                  child: RuledEmpty(
+                    label: 'Nothing found',
+                    title: 'Nothing for "${_query.trim()}"',
+                    note: 'Try an artist name, an album, or a single word.',
+                  ),
+                ),
+              ),
+
+            if (_artists.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              const SliverToBoxAdapter(child: SectionMark(number: 'I', label: 'Artists')),
+              SliverList.builder(
+                itemCount: _artists.length,
+                itemBuilder: (context, i) {
+                  final a = _artists[i];
+                  return Pressable(
+                    onTap: () => openArtist(context, a.id),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: BSpace.gutter, vertical: BSpace.sm),
+                      child: Row(
+                        children: [
+                          _ArtistThumb(artist: a),
+                          const SizedBox(width: BSpace.md),
+                          Expanded(
+                            child: Text(a.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BType.serifSmall.copyWith(fontSize: 19)),
+                          ),
+                          const Icon(Icons.arrow_outward_rounded,
+                              size: 13, color: BColor.textFaint),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+
+            if (_albums.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              const SliverToBoxAdapter(child: SectionMark(number: 'II', label: 'Albums')),
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 230,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                    itemCount: _albums.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: BSpace.md),
+                    itemBuilder: (context, i) {
+                      final a = _albums[i];
+                      return Plate(
+                        url: a.art(400),
+                        size: 150,
+                        title: a.name,
+                        meta: a.artistName,
+                        onTap: () => openAlbum(context, a.id),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+
+            if (_tracks.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              const SliverToBoxAdapter(child: SectionMark(number: 'III', label: 'Tracks')),
+              SliverList.builder(
+                itemCount: _tracks.length,
+                itemBuilder: (context, i) {
+                  final t = _tracks[i];
+                  return TrackRow(
+                    track: t,
+                    showArt: true,
+                    isCurrent: player.current?.id == t.id,
+                    isPlaying: player.playing,
+                    onTap: () => player.play(_tracks, i),
+                    onMore: () => showTrackMenu(context, t),
+                  );
+                },
+              ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: BSpace.huge)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _suggestions(BuildContext context) {
+    return [
+      const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxxl)),
+      const SliverToBoxAdapter(child: Text('TRY A MOOD', style: BType.key)),
+      const SliverToBoxAdapter(child: SizedBox(height: BSpace.md)),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+          child: Wrap(
+            spacing: BSpace.lg,
+            runSpacing: BSpace.md,
+            children: kMoods.take(8).map((m) {
+              return LinkWord(
+                label: m.label,
+                style: BType.serifSmall.copyWith(fontSize: 22),
+                onTap: () {
+                  _text.text = m.label;
+                  _focus.unfocus();
+                  setState(() => _query = m.label);
+                  _run(m.label);
+                },
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+      const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxxl)),
+      const SliverToBoxAdapter(child: Text('OR A GENRE', style: BType.key)),
+      const SliverToBoxAdapter(child: SizedBox(height: BSpace.md)),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+          child: Wrap(
+            spacing: BSpace.lg,
+            runSpacing: BSpace.md,
+            children: kGenres.take(8).map((g) {
+              return LinkWord(
+                label: g.label,
+                style: BType.serifSmall.copyWith(fontSize: 22),
+                onTap: () => openTag(context, g, isMood: false),
+              );
+            }).toList(),
+          ),
+        ),
+      ),
+    ];
+  }
+}
+
+/// An artist's square. When Jamendo has no picture, the plate carries their
+/// initials rather than a black hole.
+class _ArtistThumb extends StatelessWidget {
+  const _ArtistThumb({required this.artist});
+  final Artist artist;
+
+  @override
+  Widget build(BuildContext context) {
+    final initials = artist.name
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(2)
+        .map((w) => w.substring(0, 1).toUpperCase())
+        .join();
+
+    return Container(
+      decoration: BoxDecoration(border: Border.all(color: BColor.line)),
+      child: SizedBox(
+        width: 40,
+        height: 40,
+        child: artist.image.isEmpty
+            ? _initials(initials)
+            : Image.network(
+                artist.art(300),
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => _initials(initials),
+              ),
+      ),
+    );
+  }
+
+  Widget _initials(String s) => ColoredBox(
+        color: BColor.surface,
+        child: Center(
+          child: Text(s, style: BType.monoSmall.copyWith(color: BColor.textMute, fontSize: 11)),
+        ),
+      );
+}
