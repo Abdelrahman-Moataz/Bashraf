@@ -70,6 +70,18 @@ class Track {
   /// Covers come back at 300px by default; ask for the size we draw.
   String art([int px = 600]) => _resize(image, px);
 
+  /// The catalogue serves the track in more than one format. We ask for the
+  /// best one it has; this says which that is, in the words people use.
+  bool get isLossless => audio.contains('format=flac');
+
+  String get qualityLabel => isLossless ? 'FLAC' : 'MP3 128';
+
+  /// The same track in the guaranteed format, for when the good one is missing.
+  String? get fallbackAudio {
+    if (!isLossless) return null;
+    return audio.replaceAll('format=flac', 'format=mp32');
+  }
+
   /// Written to the device's library file, so a track saved today still opens
   /// tomorrow with no network.
   Map<String, dynamic> toJson() => {

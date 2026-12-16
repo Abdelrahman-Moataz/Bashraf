@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
+import 'core/api/jamendo.dart';
+import 'core/downloads/downloads.dart';
 import 'core/library/library_store.dart';
+import 'core/settings.dart';
 import 'core/player/controller.dart';
 import 'core/player/handler.dart';
 
@@ -21,9 +24,19 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final handler = await _boot();
+
+  final settings = Settings();
+  await settings.load();
+  Jamendo.instance.setAudioFormat(settings.audioFormat);
+
   final library = Library();
   await library.load();
-  final controller = PlayerController(handler, library);
+
+  final downloads = DownloadStore();
+  await downloads.load();
+  handler.downloads = downloads;
+
+  final controller = PlayerController(handler, library, downloads, settings);
   // Where he stopped, back on the strip, paused and ready.
   final resume = library.resume;
   if (resume != null && resume.track != null) {

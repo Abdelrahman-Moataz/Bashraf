@@ -23,6 +23,8 @@ class TrackRow extends StatefulWidget {
     this.isPlaying = false,
     this.showArt = false,
     this.meta,
+    this.onDevice = false,
+    this.downloading,
   });
 
   final Track track;
@@ -35,6 +37,12 @@ class TrackRow extends StatefulWidget {
 
   /// Appended to the artist line: when it was played, where it came from.
   final String? meta;
+
+  /// On the device, playable with the network off.
+  final bool onDevice;
+
+  /// 0 to 1 while it is being kept, null otherwise.
+  final double? downloading;
 
   @override
   State<TrackRow> createState() => _TrackRowState();
@@ -128,6 +136,23 @@ class _TrackRowState extends State<TrackRow> {
                     ),
                   ),
                   const SizedBox(width: BSpace.sm),
+                  if (widget.downloading != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: BSpace.sm),
+                      child: Text(
+                        '${(widget.downloading! * 100).round()}%',
+                        style: BType.monoSmall.copyWith(
+                            fontSize: 9, color: BColor.brass),
+                      ),
+                    )
+                  else if (widget.onDevice)
+                    Padding(
+                      padding: const EdgeInsets.only(right: BSpace.sm),
+                      child: Transform.rotate(
+                        angle: 0.785398,
+                        child: Container(width: 5, height: 5, color: BColor.brass),
+                      ),
+                    ),
                   Text(clock(track.duration), style: BType.monoSmall.copyWith(fontSize: 10.5)),
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,

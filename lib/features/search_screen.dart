@@ -29,6 +29,10 @@ class _SearchScreenState extends State<SearchScreen> {
 
   String _query = '';
   bool _loading = false;
+  // Every query gets a number. A reply that arrives for an older number is
+  // dropped, so a slow answer to a half-typed word can never overwrite the
+  // results for the word he is actually on.
+  int _gen = 0;
   String? _error;
   List<Track> _tracks = const [];
   List<Album> _albums = const [];
@@ -62,12 +66,13 @@ class _SearchScreenState extends State<SearchScreen> {
       });
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 380), () => _run(v));
+    _debounce = Timer(const Duration(milliseconds: 180), () => _run(v));
   }
 
   Future<void> _run(String q) async {
     final term = q.trim();
     if (term.isEmpty) return;
+    final myGen = ++_gen;
     setState(() {
       _loading = true;
       _error = null;
@@ -79,7 +84,7 @@ class _SearchScreenState extends State<SearchScreen> {
         api.albums(search: term, limit: 12),
         api.artists(search: term, limit: 8),
       ]);
-      if (!mounted || _text.text.trim() != term) return;
+      if (!mounted || myGen != _gen) return;
       setState(() {
         _tracks = results[0] as List<Track>;
         _albums = results[1] as List<Album>;
@@ -87,7 +92,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || myGen != _gen) return;
       setState(() {
         _error = '$e';
         _loading = false;
@@ -162,6 +167,16 @@ class _SearchScreenState extends State<SearchScreen> {
                         ],
                       ),
                     ),
+                    // While an answer is on its way the results he can see stay
+                    // where they are, and this hairline says the page is working.
+                    SizedBox(
+                      height: 1,
+                      child: AnimatedOpacity(
+                        duration: Motion.fast,
+                        opacity: _loading ? 1 : 0,
+                        child: const ColoredBox(color: BColor.brass),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -169,7 +184,11 @@ class _SearchScreenState extends State<SearchScreen> {
             if (!hasQuery) ..._suggestions(context),
 
             // Loading is the page's own shape, drawn from rules.
-            if (hasQuery && _loading) ...[
+            if (hasQuery &&
+                _loading &&
+                _tracks.isEmpty &&
+                _albums.isEmpty &&
+                _artists.isEmpty) ...[
               const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
               SliverList.builder(
                 itemCount: 7,

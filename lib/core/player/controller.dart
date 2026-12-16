@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../api/jamendo.dart';
 import '../api/models.dart';
 import '../art/palette.dart';
+import '../downloads/downloads.dart';
 import '../library/library_store.dart';
+import '../settings.dart';
 import 'handler.dart';
 
 /// The single place the UI reads playback from.
 class PlayerController extends ChangeNotifier {
-  PlayerController(this.handler, this.library) {
+  PlayerController(this.handler, this.library, this.downloads, this.settings) {
     _subs.add(handler.player.playerStateStream.listen((_) => notifyListeners()));
     _subs.add(handler.player.currentIndexStream.listen((_) {
       _loadPalette();
@@ -24,6 +27,8 @@ class PlayerController extends ChangeNotifier {
 
   final BashrafHandler handler;
   final Library library;
+  final DownloadStore downloads;
+  final Settings settings;
 
   bool _restoring = false;
   DateTime _lastRemember = DateTime.fromMillisecondsSinceEpoch(0);
@@ -37,6 +42,9 @@ class PlayerController extends ChangeNotifier {
   int get index => handler.index;
   bool get playing => handler.player.playing;
   bool get hasTrack => current != null;
+
+  /// FLAC, MP3 128: whatever is actually streaming.
+  String get quality => handler.quality;
 
   Duration get duration =>
       handler.player.duration ?? current?.duration ?? Duration.zero;
@@ -78,6 +86,25 @@ class PlayerController extends ChangeNotifier {
 
   /// Moves a track within the queue. The playing track keeps playing; only
   /// the running order changes.
+  /// Keeps a track on the device, in the quality the setting asks for.
+  Future<void> downloadTrack(Track t) async {
+    await downloads.download(t, lossless: settings.lossless);
+    notifyListeners();
+  }
+
+  Future<void> removeDownload(Track t) async {
+    await downloads.remove(t.id);
+    notifyListeners();
+  }
+
+  Future<void> setQuality(AudioQuality q) async {
+    await settings.setQuality(q);
+    handler.downloads = downloads;
+    // The next request asks for the new format.
+    Jamendo.instance.setAudioFormat(settings.audioFormat);
+    notifyListeners();
+  }
+
   Future<void> reorder(int oldIndex, int newIndex) async {
     await handler.move(oldIndex, newIndex);
     notifyListeners();

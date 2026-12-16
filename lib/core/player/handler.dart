@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../api/models.dart';
+import '../downloads/downloads.dart';
 
 /// Owns playback. audio_service publishes what the lock screen, the notification
 /// and headphone buttons read: title, artist, cover, duration, play state.
@@ -16,6 +17,20 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   final AudioPlayer player = AudioPlayer();
   List<Track> tracks = const [];
   int index = -1;
+
+  /// What is actually coming down the wire right now: FLAC when the track has
+  /// it, MP3 when it does not. The interface says which.
+  String quality = '';
+
+  /// Set at boot. When a track is on the device it is played from the file,
+  /// which is what makes the app work with no network at all.
+  DownloadStore? downloads;
+
+  AudioSource _sourceFor(Track t) {
+    final local = downloads?.localPath(t.id);
+    if (local != null) return AudioSource.file(local, tag: _media(t));
+    return AudioSource.uri(Uri.parse(t.audio), tag: _media(t));
+  }
 
   Track? get current => (index >= 0 && index < tracks.length) ? tracks[index] : null;
 
@@ -107,10 +122,7 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final track = tracks[index];
     mediaItem.add(_media(track));
     try {
-      await player.setAudioSource(AudioSource.uri(
-        Uri.parse(track.audio),
-        tag: _media(track),
-      ));
+      await player.setAudioSource(_sourceFor(track));
       await player.seek(position);
     } catch (_) {
       // A dead stream leaves the queue loaded and paused; nothing wedged.
@@ -125,19 +137,27 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     final track = tracks[i];
     mediaItem.add(_media(track));
     try {
-      await player.setAudioSource(AudioSource.uri(
-        Uri.parse(track.audio),
-        tag: MediaItem(
-          id: track.id,
-          title: track.name,
-          artist: track.artistName,
-          album: track.albumName,
-          artUri: Uri.parse(track.art(600)),
-          duration: track.duration,
-        ),
-      ));
+      // The best format the catalogue has, then the guaranteed one. A track
+      // that is missing its lossless copy still plays.
+      final onDevice = downloads?.localPath(track.id) != null;
+      await player.setAudioSource(_sourceFor(track));
+      quality = onDevice ? '${track.qualityLabel} · ON DEVICE' : track.qualityLabel;
       await player.play();
     } catch (_) {
+      final fallback = track.fallbackAudio;
+      if (fallback != null) {
+        try {
+          await player.setAudioSource(AudioSource.uri(
+            Uri.parse(fallback),
+            tag: _media(track),
+          ));
+          quality = 'MP3 128';
+          await player.play();
+          return;
+        } catch (_) {
+          // fall through to the quiet failure below
+        }
+      }
       // A dead stream should not wedge the queue; report and stay put.
       _broadcast();
     }

@@ -283,6 +283,26 @@ class _Body extends StatelessWidget {
                           children: [
                             Text('TRACK',
                                 style: BType.key.copyWith(color: BColor.brass)),
+                            if (player.quality.isNotEmpty) ...[
+                              const SizedBox(width: BSpace.md),
+                              // Its own small plate, so the line reads as a label
+                              // and a value rather than a row of codes.
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 5, vertical: 2),
+                                decoration: BoxDecoration(
+                                  border: Border.all(color: BColor.brassDim),
+                                ),
+                                child: Text(
+                                  player.quality,
+                                  style: BType.key.copyWith(
+                                    fontSize: 8.5,
+                                    letterSpacing: 1.1,
+                                    color: BColor.textSoft,
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(width: BSpace.md),
                             Expanded(
                               child: Text(

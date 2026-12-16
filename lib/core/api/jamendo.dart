@@ -33,12 +33,23 @@ class Jamendo {
 
   final Map<String, _Entry> _cache = {};
 
+  /// Set from the user's quality setting at boot; the cache is cleared when it
+  /// changes so an old format cannot be served from memory.
+  String audioFormat = 'flac';
+
+  void setAudioFormat(String fmt) {
+    if (audioFormat == fmt) return;
+    audioFormat = fmt;
+    _cache.clear();
+  }
+
   static const _ttl = Duration(minutes: 10);
 
   Future<List<Map<String, dynamic>>> _get(
     String path,
     Map<String, dynamic> query, {
     Duration ttl = _ttl,
+    CancelToken? cancelToken,
   }) async {
     if (!hasApiKey) {
       throw ApiException('No API key in this build.');
@@ -56,6 +67,7 @@ class Jamendo {
           'format': 'json',
           ...query,
         },
+        cancelToken: cancelToken,
       );
       final body = res.data as Map<String, dynamic>;
       final headers = (body['headers'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -104,7 +116,7 @@ class Jamendo {
       // sort makes Jamendo reject the whole call.
       if (albumId == null) 'order': order,
       'include': _include,
-      'audioformat': 'mp32',
+      'audioformat': audioFormat,
       if (tag != null) 'fuzzytags': tag,
       if (mood != null) 'fuzzytags': mood,
       if (albumId != null) 'album_id': albumId,

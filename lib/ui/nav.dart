@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/api/models.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
+import '../core/downloads/downloads.dart';
 import '../core/library/library_store.dart';
 import '../core/player/controller.dart';
 import '../features/album_screen.dart';
@@ -120,6 +121,26 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
               Navigator.of(ctx).pop();
               openArtist(context, track.artistId);
             }),
+            () {
+              final pl = PlayerScope.read(context);
+              final st = pl.downloads.stateOf(track.id);
+              if (st.status == DownloadStatus.done) {
+                return _item(ctx, 'Remove from the device', () {
+                  Navigator.of(ctx).pop();
+                  pl.removeDownload(track);
+                });
+              }
+              if (st.status == DownloadStatus.running) {
+                return _item(ctx, 'Keeping it on the device', () {
+                  Navigator.of(ctx).pop();
+                });
+              }
+              return _item(ctx,
+                  'Keep on the device · ${pl.settings.lossless ? 'FLAC' : 'MP3 128'}', () {
+                Navigator.of(ctx).pop();
+                pl.downloadTrack(track);
+              });
+            }(),
             _item(ctx, LibraryScope.read(context).isLiked(track.id) ? 'Remove from liked' : 'Like this track', () {
               Navigator.of(ctx).pop();
               LibraryScope.read(context).toggleLike(track);

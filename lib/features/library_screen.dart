@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
+import '../core/downloads/downloads.dart';
 import '../core/library/library_store.dart';
+import '../core/settings.dart';
 import '../core/player/controller.dart';
 import '../ui/catalogue.dart';
 import '../ui/nav.dart';
@@ -24,6 +26,7 @@ class LibraryScreen extends StatelessWidget {
     final recent = library.recent;
     final playlists = library.playlists;
     final resume = library.resume;
+    final onDevice = player.downloads.tracksOnDevice;
 
     return Scaffold(
       backgroundColor: BColor.ink,
@@ -53,6 +56,13 @@ class LibraryScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: BSpace.lg),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                    child: Rule(),
+                  ),
+                  const SizedBox(height: BSpace.md),
+                  _QualityRow(settings: player.settings, player: player),
+                  const SizedBox(height: BSpace.md),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
                     child: Rule(),
@@ -97,9 +107,12 @@ class LibraryScreen extends StatelessWidget {
               itemCount: liked.length,
               itemBuilder: (context, i) {
                 final t = liked[i];
+                final dl = player.downloads.stateOf(t.id);
                 return TrackRow(
                   track: t,
                   showArt: true,
+                  onDevice: dl.status == DownloadStatus.done,
+                  downloading: dl.status == DownloadStatus.running ? dl.fraction : null,
                   isCurrent: player.current?.id == t.id,
                   isPlaying: player.playing,
                   onTap: () => player.play(liked, i),
@@ -181,6 +194,45 @@ class LibraryScreen extends StatelessWidget {
           SliverToBoxAdapter(
             child: SectionMark(
               number: 'III',
+              label: 'On the device',
+              trailing: onDevice.isEmpty ? null : '${onDevice.length}',
+            ),
+          ),
+          if (onDevice.isEmpty)
+            const SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
+                child: RuledEmpty(
+                  label: 'Offline',
+                  title: 'Nothing kept on the device.',
+                  note: 'A track can be kept from its menu, and then it plays with '
+                      'the network off. They are listed here with their size.',
+                ),
+              ),
+            )
+          else
+            SliverList.builder(
+              itemCount: onDevice.length,
+              itemBuilder: (context, i) {
+                final t = onDevice[i];
+                final st = player.downloads.stateOf(t.id);
+                return TrackRow(
+                  track: t,
+                  showArt: true,
+                  onDevice: true,
+                  meta: '${st.quality ?? ''} · ${(st.total / 1048576).toStringAsFixed(1)} MB',
+                  isCurrent: player.current?.id == t.id,
+                  isPlaying: player.playing,
+                  onTap: () => player.play(onDevice, i),
+                  onMore: () => showTrackMenu(context, t),
+                );
+              },
+            ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+          SliverToBoxAdapter(
+            child: SectionMark(
+              number: 'IV',
               label: 'Recently played',
               trailing: recent.isEmpty ? null : '${recent.length}',
             ),
@@ -229,6 +281,141 @@ class LibraryScreen extends StatelessWidget {
     if (d.inDays == 1) return 'YESTERDAY';
     if (d.inDays < 7) return '${d.inDays} DAYS AGO';
     return '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}';
+  }
+}
+
+/// One setting, one tap, and it says what it does to the stream and the files.
+class _QualityRow extends StatelessWidget {
+  const _QualityRow({required this.settings, required this.player});
+
+  final Settings settings;
+  final PlayerController player;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      haptic: false,
+      scale: 0.995,
+      onTap: () => _choose(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter, vertical: BSpace.sm),
+        child: Row(
+          children: [
+            SizedBox(width: 74, child: Text('QUALITY', style: BType.key)),
+            Expanded(
+              child: Text(settings.label,
+                  style: BType.monoSmall.copyWith(color: BColor.text, fontSize: 10.5)),
+            ),
+            Text('CHANGE',
+                style: BType.key.copyWith(
+                  color: BColor.textMute,
+                  decoration: TextDecoration.underline,
+                  decorationColor: BColor.line,
+                )),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _choose(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        decoration: const BoxDecoration(
+          color: BColor.ink,
+          border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    BSpace.gutter, BSpace.lg, BSpace.gutter, BSpace.md),
+                child: Text('HOW MUCH DATA',
+                    style: BType.key.copyWith(color: BColor.brass, letterSpacing: 2)),
+              ),
+              const Rule(),
+              _option(
+                ctx,
+                title: 'Best available',
+                note: 'Lossless FLAC where the track has it, which is heavy on mobile data.',
+                selected: settings.lossless,
+                onTap: () {
+                  player.setQuality(AudioQuality.best);
+                  Navigator.of(ctx).pop();
+                },
+              ),
+              _option(
+                ctx,
+                title: 'Save data',
+                note: 'MP3 at 128 kbps. Smaller streams and smaller files on the device.',
+                selected: !settings.lossless,
+                onTap: () {
+                  player.setQuality(AudioQuality.saver);
+                  Navigator.of(ctx).pop();
+                },
+              ),
+              const SizedBox(height: BSpace.sm),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _option(BuildContext ctx,
+      {required String title,
+      required String note,
+      required bool selected,
+      required VoidCallback onTap}) {
+    return Column(
+      children: [
+        Pressable(
+          haptic: false,
+          scale: 0.995,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, BSpace.lg),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 22,
+                  child: selected
+                      ? Transform.rotate(
+                          angle: 0.785398,
+                          child: Container(width: 6, height: 6, color: BColor.brass),
+                        )
+                      : null,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: BType.serifSmall.copyWith(
+                              fontSize: 21,
+                              color: selected ? BColor.brass : BColor.text)),
+                      const SizedBox(height: 4),
+                      Text(note, style: BType.caption.copyWith(height: 1.45)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(left: BSpace.gutter),
+          child: Rule(),
+        ),
+      ],
+    );
   }
 }
 
