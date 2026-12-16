@@ -9,12 +9,18 @@ strip.
 
 - Browse by genre and mood, drawn from the catalogue's own tags.
 - Album, artist and genre pages, all playable.
-- Search across tracks, albums and artists.
+- Search that answers as you type, across tracks, albums and artists, with stale
+  answers dropped so a slow reply cannot overwrite a newer one.
 - A full player: queue you can reorder, seek, next and previous, a tick ruler at a
   tenth of the track, time remaining, and what is coming next.
 - Lock-screen, notification and headphone controls through Android's media session.
 - A library kept on the device: liked tracks, lists, recently played, and the place
   you stopped, all restored when you open the app again.
+- Downloads: a track kept from its menu is written to the phone as a real file, and
+  playback plays that file, so a kept track plays with the network off.
+- One data setting, in the library: *Best available* (lossless FLAC where the track
+  has it) or *Save data* (MP3 at 128 kbps). It governs both the stream and what is
+  saved. The player names the format that is actually streaming.
 - A credit line and a colophon page for every track: artist, source, licence,
   catalogue id, and a link back to the track.
 
@@ -67,6 +73,12 @@ lib/
   features/     browse, search, library, album, artist, genre
   ui/           the shared parts: rules, plates, rows, the player, the sheets
 ```
+
+## Releases
+
+Test builds are published as releases on this repository, with the arm64 APK
+attached. They are debug-signed for testing: a build signed with a different key
+later will not install over them without removing the old one first.
 
 ## Licence
 
