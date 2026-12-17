@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api/models.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
+import 'catalogue.dart';
 import 'cover.dart';
 import 'flight.dart';
 import 'format.dart';
@@ -24,6 +25,7 @@ class TrackRow extends StatefulWidget {
     this.meta,
     this.onDevice = false,
     this.downloading,
+    this.fromDevice = false,
   });
 
   final Track track;
@@ -42,6 +44,9 @@ class TrackRow extends StatefulWidget {
 
   /// 0 to 1 while it is being kept, null otherwise.
   final double? downloading;
+
+  /// A song that lives on his phone rather than in a catalogue.
+  final bool fromDevice;
 
   @override
   State<TrackRow> createState() => _TrackRowState();
@@ -67,6 +72,7 @@ class _TrackRowState extends State<TrackRow> {
     final width = MediaQuery.of(context).size.width;
     final showClock = width >= 370;
 
+    final deviceFlag = widget.fromDevice || track.isDevice;
     final second = widget.meta != null
         ? '${track.artistName} · ${widget.meta}'
         : (widget.showArt ? '${track.artistName} · ${track.albumName}' : track.artistName);
@@ -131,7 +137,12 @@ class _TrackRowState extends State<TrackRow> {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          if (widget.downloading != null)
+                          if (deviceFlag)
+                          Padding(
+                            padding: const EdgeInsets.only(right: BSpace.sm),
+                            child: const DeviceBadge(compact: true),
+                          )
+                        else if (widget.downloading != null)
                             Padding(
                               padding: const EdgeInsets.only(right: BSpace.sm),
                               child: Text(

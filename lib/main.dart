@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'app.dart';
 import 'core/api/jamendo.dart';
+import 'core/device/device_library.dart';
 import 'core/downloads/downloads.dart';
 import 'core/library/library_store.dart';
 import 'core/notifications.dart';
@@ -32,6 +33,10 @@ Future<void> main() async {
 
   final library = Library();
   await library.load();
+
+  // The phone's own music: the last scan is shown at once, and nothing is
+  // asked for until he opens the section that offers it.
+  unawaited(DeviceLibrary.instance.loadCache());
 
   final downloads = DownloadStore();
   await downloads.load();

@@ -2,6 +2,7 @@
 class Track {
   static const sourceJamendo = 'jamendo';
   static const sourceAudius = 'audius';
+  static const sourceDevice = 'device';
 
   const Track({
     required this.id,
@@ -49,6 +50,43 @@ class Track {
   final String source;
 
   bool get isAudius => source == sourceAudius;
+
+  /// A song that lives on his phone. It is played where it lies: the audio
+  /// field is a content:// address, never a copy and never a re-encode.
+  bool get isDevice => source == sourceDevice;
+
+  /// Built from one row of the phone's own media index.
+  factory Track.fromDevice({
+    required String id,
+    required String title,
+    required String artist,
+    required String album,
+    required Duration duration,
+    required String uri,
+    String albumId = '',
+    int position = 0,
+  }) =>
+      Track(
+        id: 'device:$id',
+        name: title.isEmpty ? 'Untitled' : title,
+        duration: duration,
+        artistId: 'device-artist:$artist',
+        artistName: artist.isEmpty ? 'Unknown artist' : artist,
+        albumId: albumId.isEmpty ? '' : 'device-album:$albumId',
+        albumName: album.isEmpty ? '' : album,
+        image: '',
+        audio: uri,
+        shareUrl: '',
+        shortUrl: '',
+        licenseUrl: '',
+        position: position,
+        releaseDate: '',
+        genres: const [],
+        moods: const [],
+        instruments: const [],
+        vocal: '',
+        source: sourceDevice,
+      );
 
   factory Track.fromJson(Map<String, dynamic> j) {
     final mi = (j['musicinfo'] as Map?)?.cast<String, dynamic>() ?? const {};

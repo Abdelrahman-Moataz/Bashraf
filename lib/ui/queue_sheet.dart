@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
 import '../core/player/controller.dart';
+import 'catalogue.dart';
 import 'cover.dart';
 import 'format.dart';
 import 'playing_bars.dart';
@@ -153,11 +154,21 @@ class _QueueSheet extends StatelessWidget {
                                             ),
                                           ),
                                           const SizedBox(height: 2),
-                                          Text(
-                                            t.artistName,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: BType.meta,
+                                          Row(
+                                            children: [
+                                              if (t.isDevice) ...[
+                                                const DeviceBadge(compact: true),
+                                                const SizedBox(width: BSpace.sm),
+                                              ],
+                                              Expanded(
+                                                child: Text(
+                                                  t.artistName,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: BType.meta,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),

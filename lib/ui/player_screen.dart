@@ -8,6 +8,7 @@ import '../core/library/library_store.dart';
 import '../core/player/controller.dart';
 import 'catalogue.dart';
 import 'cover.dart';
+import 'device_art.dart';
 import 'credit_sheet.dart';
 import 'flight.dart';
 import 'format.dart';
@@ -278,12 +279,14 @@ class _Body extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: arrived
-                          ? Image.network(
-                              track.art(600),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) =>
-                                  const ColoredBox(color: BColor.surfaceHigh),
-                            )
+                          ? (track.isDevice
+                              ? DeviceArt(track: track, size: side)
+                              : Image.network(
+                                  track.art(600),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      const ColoredBox(color: BColor.surfaceHigh),
+                                ))
                           : const ColoredBox(color: Colors.transparent),
                     ),
                   ),
@@ -304,7 +307,7 @@ class _Body extends StatelessWidget {
                                 style: BType.meta,
                               ),
                             ),
-                            if (player.quality.isNotEmpty)
+                            if (player.quality.isNotEmpty && !track.isDevice)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 4),
@@ -334,11 +337,21 @@ class _Body extends StatelessWidget {
                                     style: BType.serif.copyWith(fontSize: 24, height: 1.2),
                                   ),
                                   const SizedBox(height: 4),
-                                  Text(
-                                    track.artistName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: BType.body.copyWith(color: BColor.textSoft),
+                                  Row(
+                                    children: [
+                                      if (track.isDevice) ...[
+                                        const DeviceBadge(),
+                                        const SizedBox(width: BSpace.sm),
+                                      ],
+                                      Expanded(
+                                        child: Text(
+                                          track.artistName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: BType.body.copyWith(color: BColor.textSoft),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -402,6 +415,7 @@ class _Body extends StatelessWidget {
                   const SizedBox(height: BSpace.md),
                   _Transport(
                     player: player,
+                    isDevice: track.isDevice,
                     onQueue: () => showQueueSheet(
                       context,
                       onOpenAlbum: (id) => openAlbum(context, id),
@@ -476,11 +490,17 @@ class _Progress extends StatelessWidget {
 }
 
 class _Transport extends StatelessWidget {
-  const _Transport({required this.player, required this.onQueue, required this.onCredit});
+  const _Transport({
+    required this.player,
+    required this.onQueue,
+    required this.onCredit,
+    this.isDevice = false,
+  });
 
   final PlayerController player;
   final VoidCallback onQueue;
   final VoidCallback onCredit;
+  final bool isDevice;
 
   @override
   Widget build(BuildContext context) {
@@ -569,6 +589,7 @@ class _Transport extends StatelessWidget {
           ),
           ),
           const Spacer(),
+          if (isDevice) const SizedBox(width: 48) else
           Semantics(
             button: true,
             label: 'Credit and licence',
@@ -663,14 +684,18 @@ class _CreditStrip extends StatelessWidget {
               const SizedBox(width: BSpace.md),
               Expanded(
                 child: Text(
-                  '${track.artistName} · ${track.isAudius ? 'Audius · OML' : 'Jamendo · ${licenceLabel(track.licenseUrl)}'}',
+                  track.isDevice
+                      ? '${track.artistName} · your own file, on this phone'
+                      : '${track.artistName} · ${track.isAudius ? 'Audius · OML' : 'Jamendo · ${licenceLabel(track.licenseUrl)}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: BType.meta,
                 ),
               ),
-              const SizedBox(width: BSpace.sm),
-              Text('Credit', style: BType.label.copyWith(color: BColor.accent)),
+              if (!track.isDevice) ...[
+                const SizedBox(width: BSpace.sm),
+                Text('Credit', style: BType.label.copyWith(color: BColor.accent)),
+              ],
             ],
           ),
         ),

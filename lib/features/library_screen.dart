@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
+import '../core/device/device_library.dart';
 import '../core/downloads/downloads.dart';
 import '../core/library/library_store.dart';
 import '../core/settings.dart';
@@ -267,6 +268,20 @@ class LibraryScreen extends StatelessWidget {
               },
             ),
           const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+
+          // His own music, kept apart from the catalogues on purpose.
+          const SliverToBoxAdapter(
+            child: SectionMark(number: 'V', label: 'On this phone'),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xs)),
+          SliverToBoxAdapter(
+            child: ListenableBuilder(
+              listenable: DeviceLibrary.instance,
+              builder: (context, _) => _PhoneMusic(player: player),
+            ),
+          ),
+
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
         ],
       ),
     );
@@ -280,6 +295,141 @@ class LibraryScreen extends StatelessWidget {
     if (d.inDays == 1) return 'yesterday';
     if (d.inDays < 7) return '${d.inDays} days ago';
     return '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}';
+  }
+}
+
+/// The phone's own music: its own section, its own permission, its own rules.
+class _PhoneMusic extends StatelessWidget {
+  const _PhoneMusic({required this.player});
+  final PlayerController player;
+
+  @override
+  Widget build(BuildContext context) {
+    final device = DeviceLibrary.instance;
+
+    if (device.access == DeviceAccess.unsupported) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
+        child: RuledEmpty(
+          label: 'This phone',
+          title: 'Phone music is only on Android.',
+          note: 'The songs already on the phone can be played here in the app '
+              'that runs on it.',
+        ),
+      );
+    }
+
+    if (device.access == DeviceAccess.granted && device.tracks.isNotEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                BSpace.gutter, 0, BSpace.gutter, BSpace.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${device.tracks.length} songs, played from where they are',
+                    style: BType.meta,
+                  ),
+                ),
+                Pressable(
+                  haptic: false,
+                  onTap: () => device.scan(),
+                  child: Text('Rescan',
+                      style: BType.label.copyWith(color: BColor.accent)),
+                ),
+              ],
+            ),
+          ),
+          for (var i = 0; i < device.tracks.length; i++)
+            Builder(builder: (context) {
+              final t = device.tracks[i];
+              final gone = device.isGone(t.id);
+              return TrackRow(
+                track: t,
+                showArt: true,
+                fromDevice: true,
+                meta: gone ? 'not on this phone any more' : null,
+                isCurrent: player.current?.id == t.id,
+                isPlaying: player.playing,
+                onTap: () {
+                  if (gone) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('${t.name} is no longer on this phone.'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                    device.scan();
+                    return;
+                  }
+                  player.play(device.tracks, i);
+                },
+                onMore: () => showTrackMenu(context, t),
+              );
+            }),
+        ],
+      );
+    }
+
+    if (device.access == DeviceAccess.granted) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (device.scanning)
+              Text('Reading the phone\'s music…', style: BType.meta)
+            else
+              RuledEmpty(
+                label: 'This phone',
+                title: 'No songs found on this phone.',
+                note: device.error ?? 'The media index came back empty.',
+                action: 'Look again',
+                onAction: () => device.scan(),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final blocked = device.access == DeviceAccess.blocked;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+      child: Container(
+        padding: const EdgeInsets.all(BSpace.lg),
+        decoration: BoxDecoration(
+          color: BColor.surface,
+          borderRadius: BorderRadius.circular(BRadius.lg),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Phone music', style: BType.title.copyWith(fontSize: 18)),
+            const SizedBox(height: BSpace.xs),
+            Text(
+              blocked
+                  ? 'Access is turned off for Bashraf. It can be turned back on '
+                      'in the phone\'s settings, under Permissions.'
+                  : 'The songs already on this phone can be played here, next to '
+                      'the catalogue. Nothing is copied or converted: they play '
+                      'from where they are.',
+              style: BType.body.copyWith(color: BColor.textMute),
+            ),
+            const SizedBox(height: BSpace.md),
+            SizedBox(
+              width: 200,
+              child: PaperButton(
+                label: blocked ? 'Open settings' : 'Allow access',
+                onTap: () => blocked ? device.openSettings() : device.askAndScan(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

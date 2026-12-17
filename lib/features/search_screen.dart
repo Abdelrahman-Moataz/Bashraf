@@ -8,6 +8,7 @@ import '../core/api/models.dart';
 import '../core/catalog.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
+import '../core/device/device_library.dart';
 import '../core/player/controller.dart';
 import '../ui/catalogue.dart';
 import '../ui/nav.dart';
@@ -117,11 +118,24 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final player = PlayerScope.of(context);
     final hasQuery = _query.trim().isNotEmpty;
+    final q = _query.trim().toLowerCase();
+    // His own songs answer the same search, from the phone's index rather than
+    // from a network, and they are always shown as their own group.
+    final device = DeviceLibrary.instance;
+    final _device = q.isEmpty
+        ? const <Track>[]
+        : device.tracks
+            .where((t) =>
+                t.name.toLowerCase().contains(q) ||
+                t.artistName.toLowerCase().contains(q) ||
+                t.albumName.toLowerCase().contains(q))
+            .toList();
     final empty = !_loading &&
         _tracks.isEmpty &&
         _albums.isEmpty &&
         _artists.isEmpty &&
-        _audius.tracks.isEmpty;
+        _audius.tracks.isEmpty &&
+        _device.isEmpty;
 
     return Scaffold(
       backgroundColor: BColor.ink,
@@ -239,6 +253,28 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ),
               ),
+
+            if (_device.isNotEmpty) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+              const SliverToBoxAdapter(
+                child: SectionMark(number: '0', label: 'On this phone'),
+              ),
+              SliverList.builder(
+                itemCount: _device.length,
+                itemBuilder: (context, i) {
+                  final t = _device[i];
+                  return TrackRow(
+                    track: t,
+                    showArt: true,
+                    fromDevice: true,
+                    isCurrent: player.current?.id == t.id,
+                    isPlaying: player.playing,
+                    onTap: () => player.play(_device, i),
+                    onMore: () => showTrackMenu(context, t),
+                  );
+                },
+              ),
+            ],
 
             if (_artists.isNotEmpty) ...[
               const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),

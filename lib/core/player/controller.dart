@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import '../api/jamendo.dart';
 import '../api/models.dart';
 import '../art/palette.dart';
+import '../device/device_library.dart';
 import '../downloads/downloads.dart';
 import '../library/library_store.dart';
 import '../notifications.dart';
@@ -63,7 +64,37 @@ class PlayerController extends ChangeNotifier {
   Future<void> play(List<Track> list, int start) async {
     // The first track is the first moment the notification permission matters.
     unawaited(notifications.ensureAsked());
-    await handler.start(list, start);
+
+    // A song that has left the phone is dropped from the queue rather than
+    // failing halfway through it.
+    var queue = list;
+    var at = start;
+    if (list.any((t) => t.isDevice)) {
+      final device = DeviceLibrary.instance;
+      final target = (start >= 0 && start < list.length) ? list[start] : null;
+      queue = list.where((t) => !(t.isDevice && device.isGone(t.id))).toList();
+      if (target != null) {
+        at = queue.indexWhere((t) => t.id == target.id);
+        if (at < 0) {
+          // The song he pressed is the one that is gone.
+          device.markGone(target);
+          notifyListeners();
+          return;
+        }
+      }
+      if (queue.isEmpty) return;
+    }
+
+    try {
+      await handler.start(queue, at);
+    } catch (_) {
+      final current = (at >= 0 && at < queue.length) ? queue[at] : null;
+      if (current != null && current.isDevice) {
+        DeviceLibrary.instance.markGone(current);
+      }
+      notifyListeners();
+      return;
+    }
     notifyListeners();
   }
 

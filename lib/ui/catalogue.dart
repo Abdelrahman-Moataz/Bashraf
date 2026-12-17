@@ -281,6 +281,41 @@ class _LinkWordState extends State<LinkWord> {
   }
 }
 
+/// The words that say a song is on the phone rather than in a catalogue.
+/// Words first, because a colour alone is not readable in daylight.
+class DeviceBadge extends StatelessWidget {
+  const DeviceBadge({super.key, this.compact = false});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 8, vertical: compact ? 2 : 3),
+      decoration: BoxDecoration(
+        color: BColor.surfaceHigh,
+        borderRadius: BorderRadius.circular(BRadius.full),
+        border: Border.all(color: BColor.line),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.phone_android_rounded,
+              size: compact ? 11 : 13, color: BColor.textSoft),
+          const SizedBox(width: 4),
+          Text(
+            'On device',
+            style: BType.key.copyWith(
+              fontSize: compact ? 10.5 : 11.5,
+              fontWeight: FontWeight.w600,
+              color: BColor.textSoft,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A kept state inside a button: an outlined heart when off, a filled one when
 /// on. The word alone read as a caption.
 class _StampMark extends StatelessWidget {

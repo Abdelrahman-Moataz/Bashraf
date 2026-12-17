@@ -130,14 +130,17 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
               Navigator.of(ctx).pop();
               player.play([track], 0);
             }),
-            _item(ctx, 'Go to album', () {
-              Navigator.of(ctx).pop();
-              openAlbum(context, track.albumId);
-            }),
-            _item(ctx, 'Go to artist', () {
-              Navigator.of(ctx).pop();
-              openArtist(context, track.artistId);
-            }),
+            if (!track.isDevice)
+              _item(ctx, 'Go to album', () {
+                Navigator.of(ctx).pop();
+                openAlbum(context, track.albumId);
+              }),
+            if (!track.isDevice)
+              _item(ctx, 'Go to artist', () {
+                Navigator.of(ctx).pop();
+                openArtist(context, track.artistId);
+              }),
+            if (!track.isDevice)
             () {
               final pl = PlayerScope.read(context);
               final st = pl.downloads.stateOf(track.id);
@@ -192,6 +195,7 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
                 ],
               ),
             ),
+            if (!track.isDevice) ...[
             const Rule(),
             _item(ctx, 'Credit and licence', () {
               Navigator.of(ctx).pop();
@@ -202,6 +206,7 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
                 onOpenAlbum: () => openAlbum(context, track.albumId),
               );
             }),
+            ],
             const SizedBox(height: BSpace.sm),
           ],
         ),
