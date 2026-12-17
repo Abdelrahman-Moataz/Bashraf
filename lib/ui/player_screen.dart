@@ -7,6 +7,7 @@ import '../core/design/type.dart';
 import '../core/library/library_store.dart';
 import '../core/player/controller.dart';
 import 'catalogue.dart';
+import 'cover.dart';
 import 'credit_sheet.dart';
 import 'flight.dart';
 import 'format.dart';
@@ -223,9 +224,9 @@ class _Body extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            height: 52,
+            height: 60,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: BSpace.sm),
+              padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
               child: Row(
                 children: [
                   Pressable(
@@ -234,33 +235,34 @@ class _Body extends StatelessWidget {
                       HapticFeedback.selectionClick();
                       Navigator.of(context).maybePop();
                     },
-                    child: const Padding(
-                      padding: EdgeInsets.all(BSpace.sm),
-                      child: Icon(Icons.keyboard_arrow_down_rounded,
+                    child: Container(
+                      width: BSize.tap,
+                      height: BSize.tap,
+                      decoration: const BoxDecoration(
+                        color: BColor.surface,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.keyboard_arrow_down_rounded,
                           size: 26, color: BColor.text),
                     ),
                   ),
                   Expanded(
                     child: Center(
-                      child: Text('NOW PLAYING',
-                          style: BType.key.copyWith(letterSpacing: 2.4)),
+                      child: Text('Now playing', style: BType.label),
                     ),
                   ),
                   SizedBox(
-                    width: 52,
+                    width: BSize.tap,
                     child: Text(
-                      total > 0
-                          ? '${position.toString().padLeft(2, '0')} / ${total.toString().padLeft(2, '0')}'
-                          : '',
+                      total > 0 ? '$position / $total' : '',
                       textAlign: TextAlign.right,
-                      style: BType.monoSmall.copyWith(fontSize: 9.5),
+                      style: BType.meta,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          const Rule(),
           Expanded(
             child: SingleChildScrollView(
               physics: const ClampingScrollPhysics(),
@@ -268,9 +270,13 @@ class _Body extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
-                    child: SizedBox(
+                    child: Container(
                       width: side,
                       height: side,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(BRadius.md),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: arrived
                           ? Image.network(
                               track.art(600),
@@ -281,7 +287,7 @@ class _Body extends StatelessWidget {
                           : const ColoredBox(color: Colors.transparent),
                     ),
                   ),
-                  const Rule(),
+                  const SizedBox(height: BSpace.lg),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
                         BSpace.gutter, BSpace.md, BSpace.gutter, 0),
@@ -290,87 +296,104 @@ class _Body extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text('TRACK',
-                                style: BType.key.copyWith(color: BColor.brass)),
-                            if (player.quality.isNotEmpty) ...[
-                              const SizedBox(width: BSpace.md),
-                              // Its own small plate, so the line reads as a label
-                              // and a value rather than a row of codes.
+                            Expanded(
+                              child: Text(
+                                track.albumName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BType.meta,
+                              ),
+                            ),
+                            if (player.quality.isNotEmpty)
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 5, vertical: 2),
+                                    horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  border: Border.all(color: BColor.brassDim),
+                                  color: BColor.accentSoft,
+                                  borderRadius: BorderRadius.circular(BRadius.full),
                                 ),
                                 child: Text(
                                   player.quality,
-                                  style: BType.key.copyWith(
-                                    fontSize: 8.5,
-                                    letterSpacing: 1.1,
-                                    color: BColor.textSoft,
-                                  ),
+                                  style: BType.meta.copyWith(color: BColor.accent),
                                 ),
                               ),
-                            ],
-                            const SizedBox(width: BSpace.md),
+                          ],
+                        ),
+                        const SizedBox(height: BSpace.xs),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Expanded(
-                              child: Text(
-                                track.albumName.toUpperCase(),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: BType.key,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    track.name,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: BType.serif.copyWith(fontSize: 24, height: 1.2),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    track.artistName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: BType.body.copyWith(color: BColor.textSoft),
+                                  ),
+                                ],
                               ),
                             ),
+                            Builder(builder: (context) {
+                              final liked = LibraryScope.of(context).isLiked(track.id);
+                              void toggle() {
+                                HapticFeedback.selectionClick();
+                                LibraryScope.read(context).toggleLike(track);
+                              }
+                              return Row(
+                                children: [
+                                  Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: liked ? 'Liked' : 'Like',
+                                    excludeSemantics: true,
+                                    child: Pressable(
+                                      haptic: false,
+                                      onTap: toggle,
+                                      child: SizedBox(
+                                        width: BSize.tap,
+                                        height: BSize.tap,
+                                        child: Icon(
+                                          liked
+                                              ? Icons.favorite_rounded
+                                              : Icons.favorite_border_rounded,
+                                          size: 26,
+                                          color: liked ? BColor.accent : BColor.textSoft,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Semantics(
+                                    container: true,
+                                    button: true,
+                                    label: 'Add to a list',
+                                    excludeSemantics: true,
+                                    child: Pressable(
+                                      haptic: false,
+                                      onTap: () => showAddToList(context, track),
+                                      child: const SizedBox(
+                                        width: BSize.tap,
+                                        height: BSize.tap,
+                                        child: Icon(Icons.add_circle_outline_rounded,
+                                            size: 26, color: BColor.textSoft),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            }),
                           ],
                         ),
                         const SizedBox(height: BSpace.md),
-                        Text(
-                          track.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: BType.serif.copyWith(fontSize: 34, height: 1.02),
-                        ),
-                        const SizedBox(height: BSpace.sm),
-                        Text(
-                          track.artistName.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BType.monoSmall.copyWith(color: BColor.textSoft),
-                        ),
-                        const SizedBox(height: BSpace.md),
-                        // The two things he can do with this track, said as
-                        // words rather than drawn as icons.
-                        // Two ruled blocks, the same treatment as the
-                        // outlined SHUFFLE on an album: a button you can see
-                        // is a button, with the kept state stamped in brass.
-                        Builder(builder: (context) {
-                          final liked = LibraryScope.of(context).isLiked(track.id);
-                          void toggle() {
-                            HapticFeedback.selectionClick();
-                            LibraryScope.read(context).toggleLike(track);
-                          }
-
-                          return Row(
-                            children: [
-                              Expanded(
-                                child: PaperButton(
-                                  label: liked ? 'LIKED' : 'LIKE',
-                                  filled: false,
-                                  marked: liked,
-                                  onTap: toggle,
-                                ),
-                              ),
-                              const SizedBox(width: BSpace.sm),
-                              Expanded(
-                                child: PaperButton(
-                                  label: 'ADD TO LIST',
-                                  filled: false,
-                                  onTap: () => showAddToList(context, track),
-                                ),
-                              ),
-                            ],
-                          );
-                        }),
                       ],
                     ),
                   ),
@@ -430,59 +453,23 @@ class _Progress extends StatelessWidget {
         builder: (context, snap) {
           final pos = snap.data ?? player.player.position;
           final total = player.duration;
-          final f = total.inMilliseconds <= 0
-              ? 0.0
-              : (pos.inMilliseconds / total.inMilliseconds).clamp(0.0, 1.0);
           final left = total - pos;
           return Column(
             children: [
-              _Ticks(fraction: f),
-              const SizedBox(height: BSpace.sm),
               SeekBar(position: pos, duration: total, onSeek: player.seekFraction),
-              const SizedBox(height: BSpace.xs),
               Row(
                 children: [
-                  Text(clock(pos),
-                      style: BType.mono.copyWith(color: BColor.textSoft, fontSize: 11)),
+                  Text(clock(pos), style: BType.mono.copyWith(color: BColor.textSoft)),
                   const Spacer(),
                   Text(
                     left.isNegative ? '0:00' : '-${clock(left)}',
-                    style: BType.mono.copyWith(color: BColor.textMute, fontSize: 11),
+                    style: BType.mono,
                   ),
                 ],
               ),
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _Ticks extends StatelessWidget {
-  const _Ticks({required this.fraction, this.count = 40});
-  final double fraction;
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final passed = (fraction * count).floor();
-    return SizedBox(
-      height: 7,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          for (var i = 0; i < count; i++)
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(right: i == count - 1 ? 0 : 3),
-                child: Container(
-                  height: i % 10 == 0 ? 7 : (i % 5 == 0 ? 5 : 3),
-                  color: i <= passed ? BColor.brassDim : BColor.line,
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -501,63 +488,99 @@ class _Transport extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
       child: Row(
         children: [
-          Pressable(
-            onTap: onQueue,
-            child: Text('QUEUE', style: BType.key.copyWith(letterSpacing: 1.8)),
+          Semantics(
+            button: true,
+            label: 'Queue',
+            child: Pressable(
+              haptic: false,
+              onTap: onQueue,
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.queue_music_rounded, size: 24, color: BColor.textSoft),
+              ),
+            ),
           ),
           const Spacer(),
-          Pressable(
+          Semantics(
+            container: true,
+            button: true,
+            label: 'Previous track',
+            excludeSemantics: true,
+            child: Pressable(
             haptic: false,
             onTap: () {
               HapticFeedback.mediumImpact();
               player.previous();
             },
-            child: const Padding(
-              padding: EdgeInsets.all(BSpace.sm),
-              child: Icon(Icons.skip_previous_rounded, size: 30, color: BColor.textSoft),
+            child: const SizedBox(
+              width: 52,
+              height: 52,
+              child: Icon(Icons.skip_previous_rounded, size: 32, color: BColor.text),
             ),
           ),
-          const SizedBox(width: BSpace.md),
-          Pressable(
+          ),
+          const SizedBox(width: BSpace.sm),
+          Semantics(
+            container: true,
+            button: true,
+            label: player.playing ? 'Pause' : 'Play',
+            excludeSemantics: true,
+            child: Pressable(
             haptic: false,
             scale: 0.94,
             onTap: () {
               HapticFeedback.mediumImpact();
               player.toggle();
             },
-            // An ellipse, not a pill: a plate pressed into an oval, which keeps
-            // the ruled strip's geometry while giving the transport one soft
-            // shape to hold.
             child: Container(
-              width: 76,
-              height: 58,
+              width: BSize.transport,
+              height: BSize.transport,
               decoration: const BoxDecoration(
-                color: BColor.text,
-                borderRadius: BorderRadius.all(Radius.elliptical(38, 29)),
+                color: BColor.accent,
+                shape: BoxShape.circle,
+                boxShadow: kSoftShadow,
               ),
               child: Icon(
                 player.playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                size: 32,
-                color: BColor.ink,
+                size: 36,
+                color: Colors.black,
               ),
             ),
           ),
-          const SizedBox(width: BSpace.md),
-          Pressable(
+          ),
+          const SizedBox(width: BSpace.sm),
+          Semantics(
+            container: true,
+            button: true,
+            label: 'Next track',
+            excludeSemantics: true,
+            child: Pressable(
             haptic: false,
             onTap: () {
               HapticFeedback.mediumImpact();
               player.next();
             },
-            child: const Padding(
-              padding: EdgeInsets.all(BSpace.sm),
-              child: Icon(Icons.skip_next_rounded, size: 30, color: BColor.textSoft),
+            child: const SizedBox(
+              width: 52,
+              height: 52,
+              child: Icon(Icons.skip_next_rounded, size: 32, color: BColor.text),
             ),
           ),
+          ),
           const Spacer(),
-          Pressable(
-            onTap: onCredit,
-            child: Text('CREDIT', style: BType.key.copyWith(letterSpacing: 1.8)),
+          Semantics(
+            button: true,
+            label: 'Credit and licence',
+            child: Pressable(
+              haptic: false,
+              onTap: onCredit,
+              child: const SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(Icons.info_outline_rounded, size: 24, color: BColor.textSoft),
+              ),
+            ),
           ),
         ],
       ),
@@ -626,26 +649,30 @@ class _CreditStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      haptic: false,
-      scale: 1,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${track.artistName.toUpperCase()}  ·  ${track.isAudius ? 'AUDIUS  ·  OML' : 'JAMENDO  ·  ${licenceLabel(track.licenseUrl).toUpperCase()}'}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: BType.monoSmall.copyWith(fontSize: 9, letterSpacing: 0.8),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.sm, BSpace.gutter, BSpace.sm),
+      child: Pressable(
+        haptic: false,
+        scale: 0.995,
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: BSpace.sm),
+          child: Row(
+            children: [
+              const Icon(Icons.verified_rounded, size: 18, color: BColor.accent),
+              const SizedBox(width: BSpace.md),
+              Expanded(
+                child: Text(
+                  '${track.artistName} · ${track.isAudius ? 'Audius · OML' : 'Jamendo · ${licenceLabel(track.licenseUrl)}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: BType.meta,
+                ),
               ),
-            ),
-            const SizedBox(width: BSpace.sm),
-            Text('COLOPHON',
-                style: BType.key.copyWith(fontSize: 9, color: BColor.brass)),
-          ],
+              const SizedBox(width: BSpace.sm),
+              Text('Credit', style: BType.label.copyWith(color: BColor.accent)),
+            ],
+          ),
         ),
       ),
     );
@@ -664,49 +691,51 @@ class _UpNext extends StatelessWidget {
     final hasNext = player.index >= 0 && player.index < queue.length - 1;
     final next = hasNext ? queue[player.index + 1] : null;
 
-    return Pressable(
-      scale: 0.995,
-      haptic: false,
-      onTap: hasNext
-          ? () {
-              HapticFeedback.selectionClick();
-              player.next();
-            }
-          : null,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text('UP NEXT', style: BType.key.copyWith(color: BColor.brass)),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.xs, BSpace.gutter, BSpace.md),
+      child: Pressable(
+        scale: 0.995,
+        haptic: false,
+        onTap: hasNext
+            ? () {
+                HapticFeedback.selectionClick();
+                player.next();
+              }
+            : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: BSpace.sm),
+          child: Row(
+            children: [
+              if (next != null) ...[
+                Cover(url: next.art(300), size: 40, radius: BRadius.xs, border: false),
                 const SizedBox(width: BSpace.md),
-                const Expanded(child: Rule()),
-                const SizedBox(width: BSpace.md),
-                Text(hasNext ? 'SKIP' : 'END', style: BType.key),
               ],
-            ),
-            const SizedBox(height: BSpace.sm),
-            Text(
-              next == null ? 'Nothing queued after this track' : next.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: BType.serifSmall.copyWith(
-                fontSize: 19,
-                color: next == null ? BColor.textMute : BColor.text,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Up next', style: BType.meta),
+                    const SizedBox(height: 3),
+                    Text(
+                      next == null ? 'Nothing queued after this track' : next.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BType.bodyStrong.copyWith(
+                        fontSize: 15,
+                        color: next == null ? BColor.textMute : BColor.text,
+                      ),
+                    ),
+                    if (next != null) ...[
+                      const SizedBox(height: 2),
+                      Text('${next.artistName} · ${clock(next.duration)}', style: BType.meta),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            if (next != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                '${next.artistName.toUpperCase()}  ·  ${clock(next.duration)}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: BType.monoSmall.copyWith(fontSize: 9.5),
-              ),
+              if (hasNext)
+                const Icon(Icons.skip_next_rounded, size: 26, color: BColor.accent),
             ],
-          ],
+          ),
         ),
       ),
     );

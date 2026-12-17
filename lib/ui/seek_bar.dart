@@ -75,30 +75,22 @@ class _SeekBarState extends State<SeekBar> {
                     child: Container(
                       height: dragging ? 6 : 4,
                       decoration: BoxDecoration(
-                        color: BColor.brass,
-                        borderRadius: BorderRadius.circular(1),
+                        color: BColor.accent,
+                        borderRadius: BorderRadius.circular(3),
                       ),
                     ),
                   ),
                   if (dragging)
                     Align(
                       alignment: Alignment(_fraction * 2 - 1, 0),
-                      child: Transform.rotate(
-                        angle: 0.785398,
-                        child: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: BColor.brass,
-                          shape: BoxShape.rectangle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.5),
-                              blurRadius: 6,
-                            ),
-                          ],
+                      child: Container(
+                        width: 14,
+                        height: 14,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: kSoftShadow,
                         ),
-                      ),
                       ),
                     ),
                 ],
@@ -153,12 +145,12 @@ class _TransportButtonState extends State<TransportButton> {
           width: widget.size,
           height: widget.size,
           decoration: widget.primary
-              ? const BoxDecoration(color: BColor.text, shape: BoxShape.circle)
+              ? const BoxDecoration(color: BColor.accent, shape: BoxShape.circle)
               : null,
           child: Icon(
             widget.icon,
             size: widget.iconSize,
-            color: widget.primary ? BColor.ink : BColor.text,
+            color: widget.primary ? Colors.white : BColor.text,
           ),
         ),
       ),

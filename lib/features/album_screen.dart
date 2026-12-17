@@ -90,58 +90,74 @@ class _Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                    color: BColor.text,
-                    tooltip: 'Back',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.sm, BSpace.gutter, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Back',
+                      excludeSemantics: true,
+                      child: Pressable(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: BSize.tap,
+                        height: BSize.tap,
+                        decoration: const BoxDecoration(
+                          color: BColor.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded, size: 20, color: BColor.text),
+                      ),
+                    ),
+                    ),
                   ),
                 ),
-                SizedBox(
-                  width: width,
-                  height: width,
-                  child: Image.network(
-                    album.art(600),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const ColoredBox(color: BColor.surfaceHigh),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, 0),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(BRadius.xl),
+                    child: SizedBox(
+                      width: width - BSpace.gutter * 2,
+                      height: width - BSpace.gutter * 2,
+                      child: Image.network(
+                        album.art(600),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const ColoredBox(color: BColor.surfaceHigh),
+                      ),
+                    ),
                   ),
                 ),
-                const Rule(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('ALBUM', style: BType.key.copyWith(color: BColor.brass)),
-                      const SizedBox(height: BSpace.md),
+                      Text('Album', style: BType.key.copyWith(color: BColor.accent)),
+                      const SizedBox(height: BSpace.xs),
                       Text(
                         album.name,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: BType.serif.copyWith(fontSize: 38, height: 1.02),
+                        style: BType.display.copyWith(fontSize: 30),
                       ),
-                      const SizedBox(height: BSpace.sm),
+                      const SizedBox(height: 4),
                       Pressable(
                         onTap: () => openArtist(context, album.artistId),
                         child: Text(
-                          album.artistName.toUpperCase(),
-                          style: BType.monoSmall.copyWith(
-                            color: BColor.textSoft,
-                            decoration: TextDecoration.underline,
-                            decorationColor: BColor.brass,
-                          ),
+                          album.artistName,
+                          style: BType.body.copyWith(color: BColor.accent),
                         ),
                       ),
-                      const SizedBox(height: BSpace.md),
+                      const SizedBox(height: BSpace.sm),
                       Text(
                         [
                           if (album.year.isNotEmpty) album.year,
-                          '${data.tracks.length} TRACKS',
-                          longLength(total).toUpperCase(),
+                          '${data.tracks.length} tracks',
+                          longLength(total),
                         ].join('  ·  '),
-                        style: BType.monoSmall.copyWith(fontSize: 10),
+                        style: BType.meta,
                       ),
                       const SizedBox(height: BSpace.lg),
                       Row(
@@ -165,13 +181,9 @@ class _Body extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: BSpace.xl),
+                      const SizedBox(height: BSpace.lg),
                     ],
                   ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(left: BSpace.gutter),
-                  child: Rule(),
                 ),
               ],
             ),

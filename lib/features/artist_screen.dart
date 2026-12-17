@@ -109,11 +109,29 @@ class _Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                  color: BColor.text,
-                  tooltip: 'Back',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.sm, BSpace.gutter, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Back',
+                      excludeSemantics: true,
+                      child: Pressable(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: BSize.tap,
+                        height: BSize.tap,
+                        decoration: const BoxDecoration(
+                          color: BColor.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded, size: 20, color: BColor.text),
+                      ),
+                    ),
+                    ),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
@@ -121,29 +139,29 @@ class _Body extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (image.isNotEmpty)
-                        Container(
-                          decoration: BoxDecoration(border: Border.all(color: BColor.line)),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(BRadius.full),
                           child: SizedBox(
-                            width: 128,
-                            height: 128,
+                            width: 104,
+                            height: 104,
                             child: Image.network(image, fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) =>
                                     const ColoredBox(color: BColor.surfaceHigh)),
                           ),
                         ),
                       const SizedBox(height: BSpace.lg),
-                      Text('ARTIST', style: BType.key.copyWith(color: BColor.brass)),
-                      const SizedBox(height: BSpace.md),
+                      Text('Artist', style: BType.key.copyWith(color: BColor.accent)),
+                      const SizedBox(height: BSpace.xs),
                       Text(
                         name,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: BType.serif.copyWith(fontSize: 38, height: 1.02),
+                        style: BType.display.copyWith(fontSize: 32),
                       ),
-                      const SizedBox(height: BSpace.sm),
+                      const SizedBox(height: 4),
                       Text(
-                        '${data.tracks.length} TRACKS  ·  ${data.albums.length} ALBUMS  ·  JAMENDO',
-                        style: BType.monoSmall.copyWith(fontSize: 10),
+                        '${data.tracks.length} tracks · ${data.albums.length} albums · Jamendo',
+                        style: BType.meta,
                       ),
                       const SizedBox(height: BSpace.lg),
                       SizedBox(
@@ -154,13 +172,9 @@ class _Body extends StatelessWidget {
                           onTap: () => player.play(data.tracks, 0),
                         ),
                       ),
-                      const SizedBox(height: BSpace.xl),
+                      const SizedBox(height: BSpace.lg),
                     ],
                   ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(left: BSpace.gutter),
-                  child: Rule(),
                 ),
               ],
             ),

@@ -54,45 +54,58 @@ class _TagScreenState extends State<TagScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).maybePop(),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                        color: BColor.text,
-                        tooltip: 'Back',
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.sm, BSpace.gutter, 0),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Semantics(
+                            container: true,
+                            button: true,
+                            label: 'Back',
+                            excludeSemantics: true,
+                            child: Pressable(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: Container(
+                              width: BSize.tap,
+                              height: BSize.tap,
+                              decoration: const BoxDecoration(
+                                color: BColor.surface,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.arrow_back_rounded, size: 20, color: BColor.text),
+                            ),
+                          ),
+                          ),
+                        ),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(widget.isMood ? 'MOOD' : 'GENRE',
-                                style: BType.key.copyWith(color: BColor.brass)),
-                            const SizedBox(height: BSpace.md),
-                            Text(widget.tag.label,
-                                style: BType.serif.copyWith(fontSize: 52, height: 1.0)),
+                            Text(widget.isMood ? 'Mood' : 'Genre',
+                                style: BType.key.copyWith(color: BColor.accent)),
                             const SizedBox(height: BSpace.sm),
+                            Text(widget.tag.label, style: BType.display.copyWith(fontSize: 34)),
+                            const SizedBox(height: 4),
                             Text(
                               loading
-                                  ? 'LOADING'
-                                  : '${tracks.length} TRACKS FROM JAMENDO',
-                              style: BType.monoSmall.copyWith(fontSize: 10),
+                                  ? 'Loading'
+                                  : '${tracks.length} tracks from Jamendo',
+                              style: BType.meta,
                             ),
                             const SizedBox(height: BSpace.lg),
                             SizedBox(
-                              width: 168,
+                              width: 160,
                               child: PaperButton(
                                 label: 'Play all',
                                 icon: Icons.play_arrow_rounded,
                                 onTap: tracks.isEmpty ? null : () => player.play(tracks, 0),
                               ),
                             ),
-                            const SizedBox(height: BSpace.xl),
+                            const SizedBox(height: BSpace.lg),
                           ],
                         ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.only(left: BSpace.gutter),
-                        child: Rule(),
                       ),
                     ],
                   ),

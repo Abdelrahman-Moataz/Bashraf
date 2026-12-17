@@ -8,6 +8,7 @@ import '../core/library/library_store.dart';
 import '../core/settings.dart';
 import '../core/player/controller.dart';
 import '../ui/catalogue.dart';
+import '../ui/cover.dart';
 import '../ui/nav.dart';
 import '../ui/pressable.dart';
 import '../ui/skeleton.dart';
@@ -40,33 +41,18 @@ class LibraryScreen extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
-                        BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
+                        BSpace.gutter, BSpace.gutter, BSpace.gutter, 0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('BASHRAF',
-                            style: BType.key.copyWith(
-                                color: BColor.text, fontSize: 13, letterSpacing: 6)),
-                        const SizedBox(height: BSpace.md),
-                        Text('Library', style: BType.serif.copyWith(fontSize: 34)),
-                        const SizedBox(height: BSpace.sm),
-                        Text('KEPT ON THIS DEVICE',
-                            style: BType.monoSmall.copyWith(fontSize: 9.5)),
+                        Text('Library', style: BType.display),
+                        const SizedBox(height: 2),
+                        Text('Kept on this device', style: BType.meta),
                       ],
                     ),
                   ),
-                  const SizedBox(height: BSpace.lg),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                    child: Rule(),
-                  ),
-                  const SizedBox(height: BSpace.md),
+                  const SizedBox(height: BSpace.gutter),
                   _QualityRow(settings: player.settings, player: player),
-                  const SizedBox(height: BSpace.md),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                    child: Rule(),
-                  ),
                 ],
               ),
             ),
@@ -97,7 +83,7 @@ class LibraryScreen extends StatelessWidget {
                 child: RuledEmpty(
                   label: 'Nothing yet',
                   title: 'No tracks liked.',
-                  note: 'The LIKE word on the player keeps a track here, and it stays '
+                  note: 'The heart on the player keeps a track here, and it stays '
                       'after the app closes.',
                 ),
               ),
@@ -146,46 +132,59 @@ class LibraryScreen extends StatelessWidget {
               itemCount: playlists.length,
               itemBuilder: (context, i) {
                 final p = playlists[i];
-                return Column(
-                  children: [
-                    Pressable(
-                      scale: 0.995,
-                      onTap: p.tracks.isEmpty
-                          ? null
-                          : () => player.play(p.tracks, 0),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: BSpace.gutter, vertical: BSpace.md),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 26,
-                              child: Text('${i + 1}'.padLeft(2, '0'),
-                                  style: BType.index),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                  child: Pressable(
+                    scale: 1,
+                    onTap: p.tracks.isEmpty ? null : () => player.play(p.tracks, 0),
+                    child: Container(
+                      height: 64,
+                      padding: const EdgeInsets.symmetric(horizontal: BSpace.xs),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: BColor.accentSoft,
+                              borderRadius: BorderRadius.circular(BRadius.sm),
                             ),
-                            Expanded(
-                              child: Text(
-                                p.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: BType.serifSmall.copyWith(fontSize: 20),
-                              ),
+                            child: const Icon(Icons.queue_music_rounded,
+                                size: 20, color: BColor.accent),
+                          ),
+                          const SizedBox(width: BSpace.gutter),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: BType.bodyStrong.copyWith(fontSize: 15),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  p.tracks.isEmpty
+                                      ? 'Empty'
+                                      : '${p.tracks.length} tracks',
+                                  style: BType.meta,
+                                ),
+                              ],
                             ),
-                            Text(
-                              p.tracks.isEmpty
-                                  ? 'EMPTY'
-                                  : '${p.tracks.length} TRACKS',
-                              style: BType.monoSmall.copyWith(fontSize: 9.5),
-                            ),
-                          ],
-                        ),
+                          ),
+                          Icon(
+                            p.tracks.isEmpty
+                                ? Icons.play_arrow_rounded
+                                : Icons.play_circle_fill_rounded,
+                            size: 30,
+                            color: p.tracks.isEmpty ? BColor.textFaint : BColor.accent,
+                          ),
+                        ],
                       ),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: BSpace.gutter),
-                      child: Rule(),
-                    ),
-                  ],
+                  ),
                 );
               },
             ),
@@ -275,11 +274,11 @@ class LibraryScreen extends StatelessWidget {
 
   static String _when(DateTime at) {
     final d = DateTime.now().difference(at);
-    if (d.inMinutes < 1) return 'JUST NOW';
-    if (d.inMinutes < 60) return '${d.inMinutes} MIN AGO';
-    if (d.inHours < 24) return '${d.inHours} HR AGO';
-    if (d.inDays == 1) return 'YESTERDAY';
-    if (d.inDays < 7) return '${d.inDays} DAYS AGO';
+    if (d.inMinutes < 1) return 'just now';
+    if (d.inMinutes < 60) return '${d.inMinutes} min ago';
+    if (d.inHours < 24) return '${d.inHours} hr ago';
+    if (d.inDays == 1) return 'yesterday';
+    if (d.inDays < 7) return '${d.inDays} days ago';
     return '${at.year}-${at.month.toString().padLeft(2, '0')}-${at.day.toString().padLeft(2, '0')}';
   }
 }
@@ -298,21 +297,29 @@ class _QualityRow extends StatelessWidget {
       scale: 0.995,
       onTap: () => _choose(context),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter, vertical: BSpace.sm),
-        child: Row(
-          children: [
-            SizedBox(width: 74, child: Text('QUALITY', style: BType.key)),
-            Expanded(
-              child: Text(settings.label,
-                  style: BType.monoSmall.copyWith(color: BColor.text, fontSize: 10.5)),
-            ),
-            Text('CHANGE',
-                style: BType.key.copyWith(
-                  color: BColor.textMute,
-                  decoration: TextDecoration.underline,
-                  decorationColor: BColor.line,
-                )),
-          ],
+        padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter, vertical: 2),
+        child: Container(
+          height: 58,
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.xs),
+          child: Row(
+            children: [
+              const Icon(Icons.graphic_eq_rounded, size: 18, color: BColor.textMute),
+              const SizedBox(width: BSpace.gutter),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Quality', style: BType.meta),
+                    Text(settings.label,
+                        style: BType.bodyStrong.copyWith(fontSize: 14)),
+                  ],
+                ),
+              ),
+              Text('Change',
+                  style: BType.label.copyWith(color: BColor.accent)),
+            ],
+          ),
         ),
       ),
     );
@@ -324,8 +331,8 @@ class _QualityRow extends StatelessWidget {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: BColor.ink,
-          border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+          color: BColor.inkRaised,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(BRadius.xl)),
         ),
         child: SafeArea(
           top: false,
@@ -335,11 +342,9 @@ class _QualityRow extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    BSpace.gutter, BSpace.lg, BSpace.gutter, BSpace.md),
-                child: Text('HOW MUCH DATA',
-                    style: BType.key.copyWith(color: BColor.brass, letterSpacing: 2)),
+                    BSpace.gutter, BSpace.lg, BSpace.gutter, BSpace.gutter),
+                child: Text('How much data', style: BType.title),
               ),
-              const Rule(),
               _option(
                 ctx,
                 title: 'Best available',
@@ -387,26 +392,18 @@ class _QualityRow extends StatelessWidget {
                 SizedBox(
                   width: 30,
                   child: selected
-                      ? Align(
-                          alignment: Alignment.topLeft,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Transform.rotate(
-                              angle: 0.785398,
-                              child: Container(width: 6, height: 6, color: BColor.brass),
-                            ),
-                          ),
-                        )
-                      : null,
+                      ? const Icon(Icons.check_circle_rounded,
+                          size: 20, color: BColor.accent)
+                      : const Icon(Icons.circle_outlined, size: 20, color: BColor.textFaint),
                 ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title,
-                          style: BType.serifSmall.copyWith(
-                              fontSize: 21,
-                              color: selected ? BColor.brass : BColor.text)),
+                          style: BType.bodyStrong.copyWith(
+                              fontSize: 15.5,
+                              color: selected ? BColor.accent : BColor.text)),
                       const SizedBox(height: 4),
                       Text(note, style: BType.caption.copyWith(height: 1.45)),
                     ],
@@ -416,10 +413,7 @@ class _QualityRow extends StatelessWidget {
             ),
           ),
         ),
-        const Padding(
-          padding: EdgeInsets.only(left: BSpace.gutter),
-          child: Rule(),
-        ),
+        const SizedBox(height: 2),
       ],
     );
   }
@@ -437,32 +431,38 @@ class _PickUp extends StatelessWidget {
     final t = resume.track!;
     final total = t.duration;
     final left = total - resume.position;
-    return Column(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: BSpace.xs),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Text('PICK UP', style: BType.key.copyWith(color: BColor.brass)),
-            const SizedBox(width: BSpace.md),
-            const Expanded(child: Rule()),
-            const SizedBox(width: BSpace.md),
-            Text(
-              '${clock(resume.position)} / ${clock(total)}',
-              style: BType.monoSmall.copyWith(fontSize: 9.5),
+            Cover(url: t.art(300), size: 48, radius: BRadius.sm),
+            const SizedBox(width: BSpace.gutter),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Pick up where you left off', style: BType.meta),
+                  const SizedBox(height: 2),
+                  Text(t.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BType.bodyStrong.copyWith(fontSize: 15.5)),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${t.artistName} · ${clock(resume.position)} / ${clock(total)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BType.meta,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: BSpace.md),
-        Text(t.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: BType.serifSmall.copyWith(fontSize: 26, height: 1.1)),
-        const SizedBox(height: 2),
-        Text(t.artistName.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: BType.monoSmall),
-        const SizedBox(height: BSpace.md),
+        const SizedBox(height: BSpace.gutter),
         Row(
           children: [
             SizedBox(
@@ -482,20 +482,17 @@ class _PickUp extends StatelessWidget {
                 },
               ),
             ),
-            const SizedBox(width: BSpace.md),
+            const SizedBox(width: BSpace.gutter),
             Pressable(
               haptic: false,
               onTap: () => LibraryScope.read(context).clearResume(),
-              child: Text('FORGET',
-                  style: BType.key.copyWith(
-                    color: BColor.textMute,
-                    decoration: TextDecoration.underline,
-                    decorationColor: BColor.line,
-                  )),
+              child: Text('Forget',
+                  style: BType.label.copyWith(color: BColor.textMute)),
             ),
           ],
         ),
       ],
+      ),
     );
   }
 }

@@ -8,6 +8,7 @@ import '../core/design/tokens.dart';
 import '../core/design/type.dart';
 import '../core/player/controller.dart';
 import '../ui/catalogue.dart';
+import '../ui/cover.dart';
 import '../ui/nav.dart';
 import '../ui/pressable.dart';
 import '../ui/skeleton.dart';
@@ -90,248 +91,240 @@ class _Content extends StatelessWidget {
   final _BrowseData data;
   final VoidCallback onSearch;
 
+  String get _greeting {
+    final h = DateTime.now().hour;
+    if (h < 12) return 'Good morning';
+    if (h < 18) return 'Good afternoon';
+    return 'Good evening';
+  }
+
   @override
   Widget build(BuildContext context) {
     final player = PlayerScope.of(context);
-    final lead = data.popular.isNotEmpty ? data.popular.first : null;
-    final width = MediaQuery.of(context).size.width;
 
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
           child: SafeArea(
             bottom: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // The masthead. Set like a catalogue's title page.
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'BASHRAF',
-                              style: BType.key.copyWith(
-                                color: BColor.text,
-                                fontSize: 13,
-                                letterSpacing: 6,
-                              ),
-                            ),
-                            const SizedBox(height: BSpace.sm),
-                            Text(
-                              'a catalogue of openly licensed music',
-                              style: BType.monoSmall.copyWith(color: BColor.textMute),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Pressable(
-                        onTap: onSearch,
-                        child: const Padding(
-                          padding: EdgeInsets.all(BSpace.sm),
-                          child: Icon(Icons.search_rounded, size: 22, color: BColor.text),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: BSpace.md),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                  child: Rule(),
-                ),
-              ],
-            ),
-          ),
-        ),
-
-        if (lead != null) ...[
-          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
-          SliverToBoxAdapter(
-            child: Pressable(
-              scale: 0.995,
-              onTap: () => openAlbum(context, lead.albumId),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Full bleed. The art is the page, not a card on it.
-                  SizedBox(
-                    width: width,
-                    height: width,
-                    child: Image.network(
-                      lead.art(600),
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const ColoredBox(color: BColor.surfaceHigh),
-                    ),
-                  ),
-                  const Rule(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Text('I', style: TextStyle(
-                              fontFamily: 'PlexMono', fontSize: 10, letterSpacing: 1.3,
-                              fontWeight: FontWeight.w500, color: BColor.brass)),
-                            const SizedBox(width: BSpace.md),
-                            Text('LEAD', style: BType.keyBright),
-                            const SizedBox(width: BSpace.md),
-                            Text(lead.albumName.toUpperCase(),
-                                style: BType.key, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                        const SizedBox(height: BSpace.md),
-                        Text(
-                          lead.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: BType.serif.copyWith(fontSize: 40, height: 1.0),
-                        ),
-                        const SizedBox(height: BSpace.sm),
-                        Text(lead.artistName.toUpperCase(),
-                            style: BType.monoSmall.copyWith(color: BColor.textSoft)),
-                        const SizedBox(height: BSpace.lg),
-                        SizedBox(
-                          width: 148,
-                          child: PaperButton(
-                            label: 'Play',
-                            icon: Icons.play_arrow_rounded,
-                            onTap: () => player.play(data.popular, 0),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
-
-        // Genres as a numbered index, the way a record shop lists its shelves.
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionMark(number: 'II', label: 'Genres'),
-              const SizedBox(height: BSpace.lg),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                child: Column(
-                  children: [
-                    for (var row = 0; row < kGenres.length; row += 2) ...[
-                      Row(
-                        children: [
-                          Expanded(child: _IndexEntry(tag: kGenres[row], number: row + 1)),
-                          const SizedBox(width: BSpace.xxl),
-                          Expanded(
-                            child: row + 1 < kGenres.length
-                                ? _IndexEntry(tag: kGenres[row + 1], number: row + 2)
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: BSpace.md),
-                      const Rule(),
-                      const SizedBox(height: BSpace.md),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
-
-        // Moods read as a line of words, not a row of pills.
-        SliverToBoxAdapter(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionMark(number: 'III', label: 'Moods'),
-              const SizedBox(height: BSpace.lg),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                child: Wrap(
-                  spacing: BSpace.lg,
-                  runSpacing: BSpace.md,
-                  children: [
-                    for (final m in kMoods)
-                      LinkWord(
-                        label: m.label,
-                        onTap: () => openTag(context, m, isMood: true),
-                        style: BType.serifSmall.copyWith(fontSize: 25),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
-        // The Arabic shelf lives on Audius; this is the way in to it.
-        SliverToBoxAdapter(
-          child: Semantics(
-            container: true,
-            button: true,
-            label: 'Arabic shelf on Audius',
-            child: Pressable(
-              onTap: () => openAudiusShelf(context),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  BSpace.gutter, BSpace.md, BSpace.gutter, BSpace.md),
+                  BSpace.gutter, BSpace.sm, BSpace.gutter, BSpace.sm),
               child: Row(
                 children: [
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('IV  ARABIC',
-                            style: BType.key.copyWith(color: BColor.brass)),
-                        const SizedBox(height: BSpace.xs),
-                        Text(
-                          data.arabicArtists > 0
-                              ? '${data.arabicArtists} ARTISTS · ON AUDIUS · OML'
-                              : 'ON AUDIUS · ARTIST-UPLOADED · OML',
-                          style: BType.monoSmall
-                              .copyWith(color: BColor.textSoft),
-                        ),
+                        Text(_greeting, style: BType.meta),
+                        const SizedBox(height: 2),
+                        Text('Bashraf', style: BType.display.copyWith(fontSize: 24)),
                       ],
                     ),
                   ),
-                  const Icon(Icons.arrow_outward_rounded,
-                      size: 15, color: BColor.textMute),
+                  Semantics(
+                    container: true,
+                    button: true,
+                    label: 'Search',
+                    excludeSemantics: true,
+                    child: Pressable(
+                      onTap: onSearch,
+                      child: SizedBox(
+                        width: BSize.tap,
+                        height: BSize.tap,
+                        child: const Icon(Icons.search_rounded, size: 26, color: BColor.text),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+          ),
+        ),
+
+        if (data.popular.isNotEmpty) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.sm)),
+          SliverToBoxAdapter(
+            child: _Row(
+              title: 'Popular now',
+              child: SizedBox(
+                height: 208,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                  itemCount: data.popular.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: BSpace.md),
+                  itemBuilder: (context, i) {
+                    final t = data.popular[i];
+                    return _TrackCard(
+                      track: t,
+                      isCurrent: player.current?.id == t.id,
+                      onTap: () => player.play(data.popular, i),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
+
+        if (data.fresh.isNotEmpty) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+          SliverToBoxAdapter(
+            child: _Row(
+              title: 'New on Jamendo',
+              child: SizedBox(
+                height: 212,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                  itemCount: data.fresh.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: BSpace.md),
+                  itemBuilder: (context, i) => Plate(
+                    url: data.fresh[i].art(400),
+                    size: 148,
+                    title: data.fresh[i].name,
+                    meta: data.fresh[i].artistName,
+                    onTap: () => openAlbum(context, data.fresh[i].id),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+        SliverToBoxAdapter(
+          child: _Row(
+            title: 'Genres',
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final w = (c.maxWidth - BSpace.md) / 2;
+                  return Wrap(
+                    spacing: BSpace.md,
+                    runSpacing: BSpace.md,
+                    children: [
+                      for (var i = 0; i < kGenres.length; i++)
+                        _GenreTile(
+                          label: kGenres[i].label,
+                          width: w,
+                          index: i,
+                          onTap: () => openTag(context, kGenres[i], isMood: false),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
-        SliverToBoxAdapter(child: _NewShelf(albums: data.fresh)),
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
-        SliverToBoxAdapter(child: _ArtistIndex(artists: data.artists)),
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.giant)),
 
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
         SliverToBoxAdapter(
-          child: SectionMark(
-            number: 'VII',
-            label: 'Popular now',
-            trailing: 'Shuffle',
+          child: _Row(
+            title: 'Moods',
+            child: SizedBox(
+              height: 48,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                itemCount: kMoods.length,
+                separatorBuilder: (_, __) => const SizedBox(width: BSpace.sm),
+                itemBuilder: (context, i) => Center(
+                  child: LinkWord(
+                    label: kMoods[i].label,
+                    onTap: () => openTag(context, kMoods[i], isMood: true),
+                    style: BType.label.copyWith(fontSize: 14),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        const SliverToBoxAdapter(child: SizedBox(height: BSpace.sm)),
+
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+
+        // The Arabic shelf lives on Audius; this is the way in to it.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+            child: Semantics(
+              container: true,
+              button: true,
+              label: 'Arabic shelf on Audius',
+              child: Pressable(
+                onTap: () => openAudiusShelf(context),
+                child: Container(
+                  padding: const EdgeInsets.all(BSpace.md),
+                  decoration: BoxDecoration(
+                    color: BColor.surface,
+                    borderRadius: BorderRadius.circular(BRadius.sm),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: BColor.accent,
+                          borderRadius: BorderRadius.circular(BRadius.xs),
+                        ),
+                        child: const Icon(Icons.language_rounded,
+                            size: 24, color: Colors.black),
+                      ),
+                      const SizedBox(width: BSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Arabic', style: BType.bodyStrong.copyWith(fontSize: 15.5)),
+                            const SizedBox(height: 2),
+                            Text(
+                              data.arabicArtists > 0
+                                  ? '${data.arabicArtists} artists on Audius'
+                                  : 'On Audius, artist uploaded',
+                              style: BType.meta,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded,
+                          size: 24, color: BColor.textMute),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        if (data.artists.isNotEmpty) ...[
+          const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+          SliverToBoxAdapter(
+            child: _Row(
+              title: 'Artists',
+              child: SizedBox(
+                height: 172,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                  itemCount: data.artists.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: BSpace.md),
+                  itemBuilder: (context, i) => _ArtistCard(
+                    artist: data.artists[i],
+                    onTap: () => openArtist(context, data.artists[i].id),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+        const SliverToBoxAdapter(child: SectionMark(number: 'VIII', label: 'All tracks')),
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xs)),
         SliverList.builder(
           itemCount: data.popular.length,
           itemBuilder: (context, i) {
@@ -352,118 +345,157 @@ class _Content extends StatelessWidget {
   }
 }
 
-/// One line of the genre index: number, name, arrow.
-class _IndexEntry extends StatelessWidget {
-  const _IndexEntry({required this.tag, required this.number});
-  final Tag tag;
-  final int number;
+/// A heading and whatever sits under it: the home page is a stack of these.
+class _Row extends StatelessWidget {
+  const _Row({required this.title, required this.child});
+  final String title;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      onTap: () => openTag(context, tag, isMood: false),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: BSpace.sm),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 22,
-              child: Text(number.toString().padLeft(2, '0'), style: BType.index),
-            ),
-            Expanded(
-              child: Text(
-                tag.label,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(BSpace.gutter, 0, BSpace.gutter, BSpace.md),
+          child: Text(title, style: BType.title),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// A track as a card: the art, the name, the artist. Tapping it plays it.
+class _TrackCard extends StatelessWidget {
+  const _TrackCard({required this.track, required this.onTap, this.isCurrent = false});
+  final Track track;
+  final VoidCallback onTap;
+  final bool isCurrent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: '${track.name}, ${track.artistName}',
+      child: Pressable(
+        onTap: onTap,
+        child: SizedBox(
+          width: 148,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Cover(url: track.art(400), size: 148, radius: BRadius.sm, border: false),
+              const SizedBox(height: BSpace.sm),
+              Text(
+                track.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: BType.serifSmall.copyWith(fontSize: 21, color: BColor.text),
+                style: BType.bodyStrong.copyWith(
+                  fontSize: 14.5,
+                  color: isCurrent ? BColor.accent : BColor.text,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(track.artistName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: BType.meta),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _NewShelf extends StatelessWidget {
-  const _NewShelf({required this.albums});
-  final List<Album> albums;
+class _ArtistCard extends StatelessWidget {
+  const _ArtistCard({required this.artist, required this.onTap});
+  final Artist artist;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (albums.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionMark(number: 'V', label: 'New on Jamendo'),
-        const SizedBox(height: BSpace.lg),
-        SizedBox(
-          height: 246,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
-            itemCount: albums.length,
-            separatorBuilder: (_, __) => const SizedBox(width: BSpace.lg),
-            itemBuilder: (context, i) => Plate(
-              url: albums[i].art(400),
-              size: 168,
-              title: albums[i].name,
-              meta: albums[i].artistName,
-              onTap: () => openAlbum(context, albums[i].id),
-            ),
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Artist ${artist.name}',
+      child: Pressable(
+        onTap: onTap,
+        child: SizedBox(
+          width: 132,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Cover(url: artist.art(300), size: 132, radius: BRadius.full, border: false),
+              const SizedBox(height: BSpace.sm),
+              Text(
+                artist.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: BType.bodyStrong.copyWith(fontSize: 14.5),
+              ),
+              const SizedBox(height: 2),
+              Text('Artist', style: BType.meta),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
 
-class _ArtistIndex extends StatelessWidget {
-  const _ArtistIndex({required this.artists});
-  final List<Artist> artists;
+/// A genre as a coloured tile, the way a browse page shows its categories.
+class _GenreTile extends StatelessWidget {
+  const _GenreTile({
+    required this.label,
+    required this.width,
+    required this.index,
+    required this.onTap,
+  });
+
+  final String label;
+  final double width;
+  final int index;
+  final VoidCallback onTap;
+
+  static const _tints = [
+    Color(0xFF8E2B4E),
+    Color(0xFF1F6B4F),
+    Color(0xFF3F3B8E),
+    Color(0xFF8E5A1F),
+    Color(0xFF2B5A8E),
+    Color(0xFF6B2B6B),
+    Color(0xFF2F6B2F),
+    Color(0xFF7A2F2F),
+    Color(0xFF2F5C6B),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    if (artists.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionMark(number: 'VI', label: 'Artists'),
-        const SizedBox(height: BSpace.sm),
-        for (final a in artists)
-          Column(
-            children: [
-              Pressable(
-                onTap: () => openArtist(context, a.id),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: BSpace.gutter, vertical: BSpace.md),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 28,
-                        child: Text('—', style: BType.index.copyWith(color: BColor.textFaint)),
-                      ),
-                      Expanded(
-                        child: Text(
-                          a.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: BType.bodyStrong.copyWith(fontSize: 15),
-                        ),
-                      ),
-                      const Icon(Icons.arrow_outward_rounded, size: 13, color: BColor.textFaint),
-                    ],
-                  ),
-                ),
-              ),
-              const Padding(
-                padding: EdgeInsets.only(left: BSpace.gutter),
-                child: Rule(),
-              ),
-            ],
+    return Semantics(
+      container: true,
+      button: true,
+      label: 'Genre $label',
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: width,
+          height: 58,
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+          alignment: Alignment.centerLeft,
+          decoration: BoxDecoration(
+            color: _tints[index % _tints.length],
+            borderRadius: BorderRadius.circular(BRadius.sm),
           ),
-      ],
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BType.bodyStrong.copyWith(fontSize: 15),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -477,12 +509,11 @@ class _Error extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
+        padding: const EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('BASHRAF',
-                style: BType.key.copyWith(color: BColor.text, fontSize: 13, letterSpacing: 6)),
+            Text('Bashraf', style: BType.display.copyWith(fontSize: 24)),
             const Spacer(),
             RuledEmpty(
               label: 'The catalogue',

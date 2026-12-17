@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/design/tokens.dart';
 import '../core/design/type.dart';
 import '../core/player/controller.dart';
-import 'catalogue.dart';
+import 'cover.dart';
 import 'format.dart';
 import 'playing_bars.dart';
 import 'pressable.dart';
@@ -38,8 +38,8 @@ class _QueueSheet extends StatelessWidget {
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: BColor.ink,
-            border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+            color: BColor.inkRaised,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(BRadius.xl)),
           ),
           child: Column(
             children: [
@@ -52,23 +52,22 @@ class _QueueSheet extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('QUEUE', style: BType.key.copyWith(color: BColor.brass)),
-                          const SizedBox(height: BSpace.sm),
-                          Text('The running order', style: BType.serifSmall.copyWith(fontSize: 26)),
+                          Text('Queue', style: BType.title),
+                          const SizedBox(height: 2),
+                          Text(
+                            tracks.isEmpty
+                                ? 'Nothing queued'
+                                : '${current + 1} of ${tracks.length} · the running order',
+                            style: BType.meta,
+                          ),
                         ],
                       ),
                     ),
-                    Text(
-                      tracks.isEmpty
-                          ? 'EMPTY'
-                          : '${(current + 1).toString().padLeft(2, '0')} / ${tracks.length.toString().padLeft(2, '0')}',
-                      style: BType.monoSmall.copyWith(fontSize: 10),
-                    ),
+
                   ],
                 ),
               ),
-              const SizedBox(height: BSpace.lg),
-              const Rule(),
+              const SizedBox(height: BSpace.md),
               Expanded(
                 child: tracks.isEmpty
                     ? Padding(
@@ -87,12 +86,11 @@ class _QueueSheet extends StatelessWidget {
                         proxyDecorator: (child, index, animation) => Material(
                           color: Colors.transparent,
                           child: Container(
-                            decoration: const BoxDecoration(
-                              color: BColor.inkRaised,
-                              border: Border(
-                                top: BorderSide(color: BColor.brass),
-                                bottom: BorderSide(color: BColor.brass),
-                              ),
+                            margin: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                            decoration: BoxDecoration(
+                              color: BColor.surfaceHigh,
+                              borderRadius: BorderRadius.circular(BRadius.lg),
+                              border: Border.all(color: BColor.accentDim),
                             ),
                             child: child,
                           ),
@@ -105,79 +103,80 @@ class _QueueSheet extends StatelessWidget {
                         itemBuilder: (context, i) {
                           final t = tracks[i];
                           final isCurrent = i == current;
-                          return Column(
+                          return Padding(
                             key: ValueKey('${t.id}-$i'),
-                            children: [
-                              Pressable(
-                                scale: 0.995,
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  player.jumpTo(i);
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      BSpace.gutter, BSpace.md, BSpace.sm, BSpace.md),
-                                  child: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 30,
-                                        child: isCurrent
-                                            ? PlayingBars(
-                                                color: BColor.brass,
-                                                playing: player.playing,
-                                                size: 11,
-                                              )
-                                            : Text(
-                                                '${i + 1}'.padLeft(2, '0'),
-                                                style: BType.index,
-                                              ),
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              t.name,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: BType.serifSmall.copyWith(
-                                                fontSize: 18,
-                                                height: 1.1,
-                                                color: isCurrent ? BColor.brass : BColor.text,
-                                              ),
+                            padding: const EdgeInsets.symmetric(horizontal: BSpace.md),
+                            child: Pressable(
+                              scale: 1,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                player.jumpTo(i);
+                              },
+                              child: Container(
+                                height: 64,
+                                padding: const EdgeInsets.only(left: BSpace.xs, right: BSpace.xs),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 28,
+                                      child: isCurrent
+                                          ? PlayingBars(
+                                              color: BColor.accent,
+                                              playing: player.playing,
+                                              size: 13,
+                                            )
+                                          : Text(
+                                              '${i + 1}'.padLeft(2, '0'),
+                                              style: BType.index,
                                             ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              t.artistName.toUpperCase(),
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: BType.monoSmall.copyWith(
-                                                  fontSize: 9.5, letterSpacing: 0.8),
+                                    ),
+                                    const SizedBox(width: BSpace.sm),
+                                    Cover(
+                                      url: t.art(300),
+                                      size: 40,
+                                      radius: BRadius.xs,
+                                      border: false,
+                                    ),
+                                    const SizedBox(width: BSpace.md),
+                                    Expanded(
+                                      child: Column(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            t.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: BType.bodyStrong.copyWith(
+                                              fontSize: 15,
+                                              color: isCurrent ? BColor.accent : BColor.text,
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            t.artistName,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: BType.meta,
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: BSpace.sm),
-                                      Text(clock(t.duration),
-                                          style: BType.monoSmall.copyWith(fontSize: 10.5)),
-                                      ReorderableDragStartListener(
-                                        index: i,
-                                        child: const Padding(
-                                          padding: EdgeInsets.symmetric(
-                                              horizontal: BSpace.md, vertical: BSpace.sm),
-                                          child: Icon(Icons.drag_handle_rounded,
-                                              size: 18, color: BColor.textFaint),
-                                        ),
+                                    ),
+                                    const SizedBox(width: BSpace.sm),
+                                    Text(clock(t.duration), style: BType.mono),
+                                    ReorderableDragStartListener(
+                                      index: i,
+                                      child: const SizedBox(
+                                        width: 40,
+                                        height: 40,
+                                        child: Icon(Icons.drag_handle_rounded,
+                                            size: 20, color: BColor.textMute),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.only(left: BSpace.gutter),
-                                child: Rule(),
-                              ),
-                            ],
+                            ),
                           );
                         },
                       ),

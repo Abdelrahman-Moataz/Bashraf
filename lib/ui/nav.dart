@@ -103,7 +103,7 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
     builder: (ctx) => Container(
       decoration: const BoxDecoration(
         color: BColor.inkRaised,
-        border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BRadius.xl)),
       ),
       child: SafeArea(
         top: false,
@@ -115,20 +115,17 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('TRACK', style: BType.key.copyWith(color: BColor.brass)),
-                  const SizedBox(height: BSpace.sm),
                   Text(
                     track.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: BType.serifSmall.copyWith(fontSize: 22),
+                    style: BType.title,
                   ),
                   const SizedBox(height: 2),
-                  Text(track.artistName.toUpperCase(), style: BType.monoSmall),
+                  Text(track.artistName, style: BType.meta),
                 ],
               ),
             ),
-            const Rule(),
             _item(ctx, 'Play now', () {
               Navigator.of(ctx).pop();
               player.play([track], 0);
@@ -222,7 +219,7 @@ Future<void> showAddToList(BuildContext context, Track track) {
     builder: (ctx) => Container(
       decoration: const BoxDecoration(
         color: BColor.inkRaised,
-        border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(BRadius.xl)),
       ),
       child: SafeArea(
         top: false,
@@ -234,19 +231,17 @@ Future<void> showAddToList(BuildContext context, Track track) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('ADD TO A LIST',
-                      style: BType.key.copyWith(color: BColor.brass, letterSpacing: 2)),
-                  const SizedBox(height: BSpace.sm),
+                  Text('Add to a list', style: BType.title),
+                  const SizedBox(height: 2),
                   Text(
                     track.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: BType.serifSmall.copyWith(fontSize: 20),
+                    style: BType.meta,
                   ),
                 ],
               ),
             ),
-            const Rule(),
             for (final p in library.playlists)
               _item(ctx, p.name, () {
                 library.addToPlaylist(p.id, track);
@@ -273,7 +268,8 @@ Future<String?> _askName(BuildContext context) {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: BColor.inkRaised,
-      title: Text('Name the list', style: BType.headline),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(BRadius.lg)),
+      title: Text('Name the list', style: BType.title),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -297,7 +293,7 @@ Future<String?> _askName(BuildContext context) {
           onTap: () => Navigator.of(ctx).pop(),
           child: Padding(
             padding: const EdgeInsets.all(BSpace.md),
-            child: Text('CANCEL', style: BType.key),
+            child: Text('Cancel', style: BType.label),
           ),
         ),
         Pressable(
@@ -305,8 +301,8 @@ Future<String?> _askName(BuildContext context) {
           onTap: () => Navigator.of(ctx).pop(controller.text),
           child: Padding(
             padding: const EdgeInsets.all(BSpace.md),
-            child: Text('MAKE IT',
-                style: BType.key.copyWith(color: BColor.brass)),
+            child: Text('Make it',
+                style: BType.label.copyWith(color: BColor.accent)),
           ),
         ),
       ],
@@ -324,23 +320,19 @@ Widget _item(BuildContext sheetContext, String label, VoidCallback onTap) {
           onTap();
         },
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter, vertical: BSpace.lg),
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter, vertical: 14),
           child: Row(
             children: [
               Expanded(
                 child: Text(
-                  label.toUpperCase(),
-                  style: BType.key.copyWith(color: BColor.text, letterSpacing: 1.6),
+                  label,
+                  style: BType.bodyStrong.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
                 ),
               ),
-              const Icon(Icons.arrow_outward_rounded, size: 13, color: BColor.textFaint),
+              const Icon(Icons.chevron_right_rounded, size: 20, color: BColor.textMute),
             ],
           ),
         ),
-      ),
-      const Padding(
-        padding: EdgeInsets.only(left: BSpace.gutter),
-        child: Rule(),
       ),
     ],
   );

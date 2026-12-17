@@ -4,9 +4,9 @@ import '../core/design/tokens.dart';
 import '../core/design/type.dart';
 import 'pressable.dart';
 
-/// A hairline. The main structural element of the whole app.
+/// A separator. Quiet, and never the thing that makes a shape.
 class Rule extends StatelessWidget {
-  const Rule({super.key, this.indent = 0, this.color = BColor.line});
+  const Rule({super.key, this.indent = 0, this.color = BColor.lineSoft});
   final double indent;
   final Color color;
 
@@ -18,11 +18,11 @@ class Rule extends StatelessWidget {
       );
 }
 
-/// The column every section numeral sits in, so the marks stack down the page
-/// instead of drifting with the width of their own label.
+/// Kept so older layouts still line up.
 const double kSectionNumeralColumn = 30;
 
-/// A numbered section head: "II — GENRES —————————".
+/// A section head: the title, and an action on the right when there is one.
+/// No numeral, no rule: the cards underneath say where the section stops.
 class SectionMark extends StatelessWidget {
   const SectionMark({super.key, required this.number, required this.label, this.trailing});
 
@@ -35,17 +35,19 @@ class SectionMark extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: kSectionNumeralColumn,
-            child: Text(number, style: BType.key.copyWith(color: BColor.brass)),
-          ),
-          Text(label.toUpperCase(), style: BType.keyBright),
-          const SizedBox(width: BSpace.md),
-          const Expanded(child: Rule()),
+          Expanded(child: Text(label, style: BType.title)),
           if (trailing != null) ...[
             const SizedBox(width: BSpace.md),
-            Text(trailing!.toUpperCase(), style: BType.key),
+            Pressable(
+              haptic: false,
+              onTap: null,
+              child: Text(
+                trailing!,
+                style: BType.label.copyWith(color: BColor.accent, fontWeight: FontWeight.w600),
+              ),
+            ),
           ],
         ],
       ),
@@ -53,17 +55,18 @@ class SectionMark extends StatelessWidget {
   }
 }
 
-/// Three lozenges. A small, repeated mark that belongs to this app alone.
+/// Three lozenges. Kept for the places that use it as a small mark.
 class Lozenge extends StatelessWidget {
-  const Lozenge({super.key, this.size = 4, this.color = BColor.brass});
+  const Lozenge({super.key, this.size = 4, this.color = BColor.accent});
   final double size;
   final Color color;
 
   @override
   Widget build(BuildContext context) {
-    Widget d() => Transform.rotate(
-          angle: 0.785398,
-          child: Container(width: size, height: size, color: color),
+    Widget d() => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(size)),
         );
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -72,8 +75,8 @@ class Lozenge extends StatelessWidget {
   }
 }
 
-/// A framed picture of a record, with its caption set below rather than
-/// printed over the art. This is the shape the catalogue is built from.
+/// A picture of a record: rounded art, its name under it, and nothing else
+/// competing for the eye.
 class Plate extends StatelessWidget {
   const Plate({
     super.key,
@@ -101,8 +104,8 @@ class Plate extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              decoration: BoxDecoration(border: Border.all(color: BColor.line)),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(BRadius.lg),
               child: SizedBox(
                 width: size,
                 height: size,
@@ -121,10 +124,10 @@ class Plate extends StatelessWidget {
               title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: BType.serifSmall.copyWith(fontSize: 17, height: 1.15),
+              style: BType.bodyStrong.copyWith(fontSize: 14.5, height: 1.25),
             ),
-            const SizedBox(height: 3),
-            Text(meta.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: BType.monoSmall),
+            const SizedBox(height: 2),
+            Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis, style: BType.meta),
           ],
         ),
       ),
@@ -132,11 +135,8 @@ class Plate extends StatelessWidget {
   }
 }
 
-/// A flat rectangular button. Paper fill for the primary action, a rule for
-/// the secondary one. No pills.
-///
-/// It answers a press in the ink: a filled block goes brass under the finger,
-/// an outlined one takes a brass rule.
+/// The button. A filled violet pill for the one thing a page wants you to do,
+/// a soft card for the second thing, and both of them tall enough to hit.
 class PaperButton extends StatefulWidget {
   const PaperButton({
     super.key,
@@ -152,7 +152,7 @@ class PaperButton extends StatefulWidget {
   final bool filled;
   final IconData? icon;
 
-  /// null for no mark, false for an empty one, true for a filled brass stamp.
+  /// null for no mark, false for an empty one, true for a filled heart.
   final bool? marked;
 
   @override
@@ -167,27 +167,36 @@ class _PaperButtonState extends State<PaperButton> {
     final enabled = widget.onTap != null;
     final filled = widget.filled;
     final down = _down && enabled;
-    final bg = filled ? (down ? BColor.brass : BColor.text) : Colors.transparent;
-    final fg = filled ? BColor.ink : (down ? BColor.brass : BColor.text);
-    final border = filled ? bg : (down ? BColor.brass : BColor.line);
+    final bg = filled
+        ? (down ? BColor.accent.withValues(alpha: 0.82) : BColor.accent)
+        : (down ? BColor.surfaceHigh : BColor.surface);
+    final fg = filled ? Colors.black : BColor.text;
+    final border = filled ? Colors.transparent : (down ? BColor.accentDim : BColor.line);
 
-    return Pressable(
+    return Semantics(
+      container: true,
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      child: Pressable(
       onTap: widget.onTap,
       scale: 0.98,
       onPressChanged: (v) => setState(() => _down = v),
       child: AnimatedContainer(
         duration: Motion.instant,
-        height: 44,
+        height: 48,
         alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: BSpace.lg),
         decoration: BoxDecoration(
-          color: enabled ? bg : (filled ? BColor.textFaint : Colors.transparent),
+          color: enabled ? bg : (filled ? BColor.accentDim : BColor.surface),
+          borderRadius: BorderRadius.circular(BRadius.full),
           border: Border.all(color: enabled ? border : BColor.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.icon != null) ...[
-              Icon(widget.icon, size: 17, color: fg),
+              Icon(widget.icon, size: 20, color: fg),
               const SizedBox(width: BSpace.sm),
             ],
             if (widget.marked != null) ...[
@@ -195,11 +204,12 @@ class _PaperButtonState extends State<PaperButton> {
               const SizedBox(width: BSpace.sm),
             ],
             Text(
-              widget.label.toUpperCase(),
-              style: BType.key.copyWith(color: fg, letterSpacing: 1.5),
+              widget.label,
+              style: BType.label.copyWith(color: fg, fontWeight: FontWeight.w600),
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -211,11 +221,14 @@ class PageLabel extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: BType.key);
+  Widget build(BuildContext context) => Text(
+        text,
+        style: BType.key.copyWith(color: BColor.accent),
+      );
 }
 
-/// A word that behaves like a link: serif or mono, with a hairline under it.
-/// Used wherever the app offers a set of choices as words rather than chips.
+/// A choice, as a pill you can hit. Used for genres, moods, and anything else
+/// the app offers as a set of words.
 class LinkWord extends StatefulWidget {
   const LinkWord({super.key, required this.label, required this.onTap, this.style, this.color});
 
@@ -233,8 +246,13 @@ class _LinkWordState extends State<LinkWord> {
 
   @override
   Widget build(BuildContext context) {
-    final base = widget.style ?? BType.serifSmall.copyWith(fontSize: 25);
-    return GestureDetector(
+    final base = widget.style ?? BType.label.copyWith(fontSize: 14);
+    return Semantics(
+      container: true,
+      button: true,
+      label: widget.label,
+      excludeSemantics: true,
+      child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _down = true),
       onTapCancel: () => setState(() => _down = false),
@@ -242,23 +260,29 @@ class _LinkWordState extends State<LinkWord> {
         setState(() => _down = false);
         widget.onTap();
       },
-      // The underline is drawn by the text itself, so it is exactly as wide as
-      // the word and the words keep flowing next to each other.
-      child: Text(
-        widget.label,
-        style: base.copyWith(
-          color: _down ? BColor.brass : (widget.color ?? BColor.text),
-          decoration: TextDecoration.underline,
-          decorationColor: _down ? BColor.brass : BColor.brassDim,
-          decorationThickness: 1,
+      child: AnimatedContainer(
+        duration: Motion.instant,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: _down ? BColor.accentSoft : BColor.surface,
+          borderRadius: BorderRadius.circular(BRadius.full),
+          border: Border.all(color: _down ? BColor.accentDim : BColor.line),
         ),
+        child: Text(
+          widget.label,
+          style: base.copyWith(
+            color: _down ? BColor.text : (widget.color ?? BColor.text),
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
       ),
     );
   }
 }
 
-/// The little lozenge that carries a kept state inside a button: an empty rule
-/// when off, a filled stamp when on. The word alone read as a caption.
+/// A kept state inside a button: an outlined heart when off, a filled one when
+/// on. The word alone read as a caption.
 class _StampMark extends StatelessWidget {
   const _StampMark({required this.filled, required this.color});
 
@@ -267,17 +291,10 @@ class _StampMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Transform.rotate(
-      angle: 0.7853981634,
-      child: AnimatedContainer(
-        duration: Motion.instant,
-        width: 8,
-        height: 8,
-        decoration: BoxDecoration(
-          color: filled ? color : Colors.transparent,
-          border: Border.all(color: color, width: 1.1),
-        ),
-      ),
+    return Icon(
+      filled ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+      size: 17,
+      color: color,
     );
   }
 }

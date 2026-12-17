@@ -81,22 +81,23 @@ class _TabBar extends StatelessWidget {
   final ValueChanged<int> onChanged;
   final bool hasTrack;
 
+  static const _tabs = [
+    (Icons.home_outlined, Icons.home_rounded, 'Home'),
+    (Icons.search_rounded, Icons.search_rounded, 'Search'),
+    (Icons.library_music_outlined, Icons.library_music_rounded, 'Library'),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: BColor.ink,
-        border: Border(top: BorderSide(color: BColor.lineSoft)),
-      ),
+      color: BColor.ink,
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 46,
+          height: BSize.navBar,
           child: Row(
             children: [
-              _tab(0, 'Browse'),
-              _tab(1, 'Search'),
-              _tab(2, 'Library'),
+              for (var i = 0; i < _tabs.length; i++) _tab(i, _tabs[i]),
             ],
           ),
         ),
@@ -104,29 +105,40 @@ class _TabBar extends StatelessWidget {
     );
   }
 
-  Widget _tab(int i, String label) {
+  Widget _tab(int i, (IconData, IconData, String) tab) {
     final active = index == i;
     return Expanded(
-      child: Pressable(
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: active,
+        label: tab.$3,
+        excludeSemantics: true,
+        child: Pressable(
         haptic: false,
-        scale: 0.99,
+        scale: 0.97,
         onTap: () => onChanged(i),
-        child: Container(
-          height: 46,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: active ? BColor.brass : Colors.transparent, width: 1),
+        child: Center(
+          child: SizedBox(
+            height: 50,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(active ? tab.$2 : tab.$1,
+                    size: 24, color: active ? BColor.text : BColor.textMute),
+                const SizedBox(height: 4),
+                Text(
+                  tab.$3,
+                  style: BType.key.copyWith(
+                    color: active ? BColor.text : BColor.textMute,
+                    fontSize: 11,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Text(
-            label.toUpperCase(),
-            style: BType.key.copyWith(
-              color: active ? BColor.text : BColor.textFaint,
-              letterSpacing: 2.2,
-              fontSize: 10.5,
-            ),
-          ),
+        ),
         ),
       ),
     );

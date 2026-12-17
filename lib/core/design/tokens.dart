@@ -1,35 +1,43 @@
 import 'package:flutter/material.dart';
 
-/// Bashraf's visual language.
+/// Bashraf's visual language: cards and colour.
 ///
-/// The app is built like a printed record catalogue: warm ink, paper type,
-/// hairline rules, numbered sections, art as a plate rather than a card.
-/// One accent, used only where something is alive (playing, active, a marker).
+/// A near-black blue page, one violet accent, rounded surfaces and a big
+/// target on every row. The structure of the app (browse, search, library,
+/// player) is unchanged; this layer only decides how it looks and how big the
+/// things you press are.
 class BColor {
   const BColor._();
 
-  /// Warm near-black. Not blue-black: it sits under paper type like ink.
-  static const ink = Color(0xFF0B0908);
-  static const inkRaised = Color(0xFF131110);
-  static const surface = Color(0xFF171412);
-  static const surfaceHigh = Color(0xFF1E1A17);
+  /// The page: near-black, not blue-black.
+  static const ink = Color(0xFF0A0A0A);
+  static const inkRaised = Color(0xFF121212);
 
-  /// Hairlines. Most structure in this app is a rule, not a shadow.
-  static const line = Color(0xFF2C2621);
-  static const lineSoft = Color(0x1AFFF3E0);
+  /// Surfaces, used sparingly: a raised strip, a search field, a chip.
+  static const surface = Color(0xFF181818);
+  static const surfaceHigh = Color(0xFF242424);
 
-  /// Paper.
-  static const text = Color(0xFFF2EDE2);
-  static const textSoft = Color(0xB3F2EDE2);
-  static const textMute = Color(0x6EF2EDE2);
-  static const textFaint = Color(0x38F2EDE2);
+  /// Separators.
+  static const line = Color(0xFF2A2A2A);
+  static const lineSoft = Color(0x14FFFFFF);
 
-  /// Brass. The single accent: a playing track, an active tab, a marker.
-  static const brass = Color(0xFFD9A441);
-  static const brassDim = Color(0x33D9A441);
+  /// Type.
+  static const text = Color(0xFFFFFFFF);
+  static const textSoft = Color(0xFFD6D6D6);
+  static const textMute = Color(0xFFA7A7A7);
+  static const textFaint = Color(0xFF6A6A6A);
 
-  /// Kept for the wash fallback when a cover yields no colour.
-  static const wash = Color(0xFF2A2420);
+  /// One green, and nothing else competes with it.
+  static const accent = Color(0xFF22D07A);
+  static const accentSoft = Color(0x1F22D07A);
+  static const accentDim = Color(0x4D22D07A);
+
+  /// The old name for the accent, kept so older call sites stay in one place.
+  static const brass = accent;
+  static const brassDim = accentDim;
+
+  /// The wash behind the player when a cover yields no colour.
+  static const wash = Color(0xFF1F1F1F);
 }
 
 class BSpace {
@@ -47,18 +55,38 @@ class BSpace {
   static const double colossus = 72;
 
   /// Page gutter.
-  static const double gutter = 20;
+  static const double gutter = 16;
 }
 
-/// Corners are cut, not rounded. A plate is a plate.
+/// Small radii: artwork is barely rounded, cards sit in rows without shadows.
 class BRadius {
   const BRadius._();
-  static const double xs = 0;
-  static const double sm = 1;
-  static const double md = 2;
-  static const double lg = 3;
-  static const double xl = 4;
+  static const double xs = 4;
+  static const double sm = 6;
+  static const double md = 8;
+  static const double lg = 10;
+  static const double xl = 12;
   static const double full = 999;
+}
+
+/// The measurements that make the app easy to use: one place to change them.
+class BSize {
+  const BSize._();
+
+  /// A row you can hit without looking.
+  static const double row = 64;
+
+  /// Artwork in a row.
+  static const double rowArt = 48;
+
+  /// The play target on a row, and the smallest round button anywhere.
+  static const double tap = 44;
+
+  /// The transport on the player.
+  static const double transport = 68;
+
+  /// The nav bar's height, above the safe area.
+  static const double navBar = 56;
 }
 
 class Motion {
@@ -76,3 +104,7 @@ class Motion {
 
   static const Duration stagger = Duration(milliseconds: 45);
 }
+
+/// No card shadows anywhere: depth comes from the surface, not from a drop.
+const List<BoxShadow> kCardShadow = [];
+const List<BoxShadow> kSoftShadow = [];

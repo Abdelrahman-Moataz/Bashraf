@@ -135,16 +135,15 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('BASHRAF',
-                        style: BType.key.copyWith(color: BColor.text, fontSize: 13, letterSpacing: 6)),
+                    Text('Search', style: BType.display),
                     const SizedBox(height: BSpace.md),
-                    Text('Search', style: BType.serif.copyWith(fontSize: 34)),
-                    const SizedBox(height: BSpace.lg),
                     Container(
-                      height: 48,
+                      height: 52,
                       decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        border: Border.all(color: _focus.hasFocus ? BColor.brass : BColor.line),
+                        color: BColor.surface,
+                        borderRadius: BorderRadius.circular(BRadius.full),
+                        border: Border.all(
+                            color: _focus.hasFocus ? BColor.accent : Colors.transparent),
                       ),
                       child: Row(
                         children: [
@@ -159,7 +158,7 @@ class _SearchScreenState extends State<SearchScreen> {
                               onSubmitted: _run,
                               textInputAction: TextInputAction.search,
                               style: BType.body.copyWith(color: BColor.text, fontSize: 15),
-                              cursorColor: BColor.brass,
+                              cursorColor: BColor.accent,
                               decoration: InputDecoration(
                                 isDense: true,
                                 border: InputBorder.none,
@@ -191,7 +190,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: AnimatedOpacity(
                         duration: Motion.fast,
                         opacity: _loading ? 1 : 0,
-                        child: const ColoredBox(color: BColor.brass),
+                        child: const ColoredBox(color: BColor.accent),
                       ),
                     ),
                   ],
@@ -248,24 +247,27 @@ class _SearchScreenState extends State<SearchScreen> {
                 itemCount: _artists.length,
                 itemBuilder: (context, i) {
                   final a = _artists[i];
-                  return Pressable(
-                    onTap: () => openArtist(context, a.id),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: BSpace.gutter, vertical: BSpace.sm),
-                      child: Row(
-                        children: [
-                          _ArtistThumb(artist: a),
-                          const SizedBox(width: BSpace.md),
-                          Expanded(
-                            child: Text(a.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: BType.serifSmall.copyWith(fontSize: 19)),
-                          ),
-                          const Icon(Icons.arrow_outward_rounded,
-                              size: 13, color: BColor.textFaint),
-                        ],
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: BSpace.md),
+                    child: Pressable(
+                      onTap: () => openArtist(context, a.id),
+                      child: Container(
+                        height: 64,
+                        padding: const EdgeInsets.symmetric(horizontal: BSpace.xs),
+                        child: Row(
+                          children: [
+                            _ArtistThumb(artist: a),
+                            const SizedBox(width: BSpace.md),
+                            Expanded(
+                              child: Text(a.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: BType.bodyStrong.copyWith(fontSize: 15)),
+                            ),
+                            const Icon(Icons.chevron_right_rounded,
+                                size: 20, color: BColor.textMute),
+                          ],
+                        ),
                       ),
                     ),
                   );
@@ -329,18 +331,16 @@ class _SearchScreenState extends State<SearchScreen> {
                     children: [
                       Expanded(
                         child: Text(
-                          'ARTIST-UPLOADED · OML',
-                          style: BType.monoSmall.copyWith(
-                              fontSize: 9, color: BColor.textMute, letterSpacing: 1.2),
+                          'Artist uploaded · OML',
+                          style: BType.meta,
                         ),
                       ),
                       // The filter, in plain numbers, so it is visible rather
                       // than assumed.
                       if (_audius.dropped > 0)
                         Text(
-                          '${_audius.dropped} OF ${_audius.seen} HIDDEN AS RE-UPLOADS',
-                          style: BType.monoSmall.copyWith(
-                              fontSize: 9, color: BColor.brassDim, letterSpacing: 1.1),
+                          '${_audius.dropped} of ${_audius.seen} hidden as re-uploads',
+                          style: BType.meta.copyWith(color: BColor.accent),
                         ),
                     ],
                   ),
@@ -371,18 +371,24 @@ class _SearchScreenState extends State<SearchScreen> {
   List<Widget> _suggestions(BuildContext context) {
     return [
       const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxxl)),
-      const SliverToBoxAdapter(child: Text('TRY A MOOD', style: BType.key)),
+      const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
+          child: Text('Try a mood', style: BType.title),
+        ),
+      ),
       const SliverToBoxAdapter(child: SizedBox(height: BSpace.md)),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
           child: Wrap(
-            spacing: BSpace.lg,
-            runSpacing: BSpace.md,
+            spacing: BSpace.sm,
+            runSpacing: BSpace.sm,
             children: kMoods.take(8).map((m) {
               return LinkWord(
                 label: m.label,
-                style: BType.serifSmall.copyWith(fontSize: 22),
+                color: BColor.accent,
+                style: BType.label.copyWith(fontSize: 14),
                 onTap: () {
                   _text.text = m.label;
                   _focus.unfocus();
@@ -395,18 +401,23 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxxl)),
-      const SliverToBoxAdapter(child: Text('OR A GENRE', style: BType.key)),
+      const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
+          child: Text('Or a genre', style: BType.title),
+        ),
+      ),
       const SliverToBoxAdapter(child: SizedBox(height: BSpace.md)),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
           child: Wrap(
-            spacing: BSpace.lg,
-            runSpacing: BSpace.md,
+            spacing: BSpace.sm,
+            runSpacing: BSpace.sm,
             children: kGenres.take(8).map((g) {
               return LinkWord(
                 label: g.label,
-                style: BType.serifSmall.copyWith(fontSize: 22),
+                style: BType.label.copyWith(fontSize: 14),
                 onTap: () => openTag(context, g, isMood: false),
               );
             }).toList(),

@@ -113,11 +113,31 @@ class _Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.arrow_back_rounded, size: 20),
-                  color: BColor.text,
-                  tooltip: 'Back',
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      BSpace.gutter, BSpace.sm, BSpace.gutter, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Semantics(
+                      container: true,
+                      button: true,
+                      label: 'Back',
+                      excludeSemantics: true,
+                      child: Pressable(
+                      onTap: () => Navigator.of(context).maybePop(),
+                      child: Container(
+                        width: BSize.tap,
+                        height: BSize.tap,
+                        decoration: const BoxDecoration(
+                          color: BColor.surface,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded,
+                            size: 20, color: BColor.text),
+                      ),
+                    ),
+                    ),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -127,46 +147,44 @@ class _Body extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text('ARTIST',
-                              style: BType.key.copyWith(color: BColor.brass)),
-                          const SizedBox(width: BSpace.md),
+                          Text('Artist', style: BType.key.copyWith(color: BColor.accent)),
+                          const SizedBox(width: BSpace.sm),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 2),
+                                horizontal: 10, vertical: 3),
                             decoration: BoxDecoration(
-                              border: Border.all(color: BColor.brassDim),
+                              color: BColor.accentSoft,
+                              borderRadius: BorderRadius.circular(BRadius.full),
                             ),
-                            child: Text('AUDIUS · OML',
-                                style: BType.key.copyWith(
-                                    fontSize: 8.5, letterSpacing: 1.1)),
+                            child: Text('Audius · OML',
+                                style: BType.meta.copyWith(color: BColor.accent)),
                           ),
                         ],
                       ),
-                      const SizedBox(height: BSpace.lg),
+                      const SizedBox(height: BSpace.md),
                       if (picture.isNotEmpty)
-                        SizedBox(
-                          width: 132,
-                          height: 132,
-                          child: Image.network(
-                            picture,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) =>
-                                const ColoredBox(color: BColor.surfaceHigh),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(BRadius.full),
+                          child: SizedBox(
+                            width: 104,
+                            height: 104,
+                            child: Image.network(
+                              picture,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) =>
+                                  const ColoredBox(color: BColor.surfaceHigh),
+                            ),
                           ),
                         ),
                       const SizedBox(height: BSpace.lg),
-                      Text(name,
-                          style: BType.serif.copyWith(fontSize: 34, height: 1.02)),
+                      Text(name, style: BType.display.copyWith(fontSize: 32)),
                       if (artist != null) ...[
-                        const SizedBox(height: BSpace.sm),
-                        Text('@${artist.handle}'.toUpperCase(),
-                            style: BType.monoSmall
-                                .copyWith(color: BColor.textSoft)),
-                        const SizedBox(height: BSpace.sm),
+                        const SizedBox(height: 4),
+                        Text('@${artist.handle}', style: BType.meta),
+                        const SizedBox(height: 2),
                         Text(
-                          '${artist.trackCount} TRACKS  ·  ${artist.followers} FOLLOWERS',
-                          style: BType.monoSmall.copyWith(
-                              fontSize: 9, letterSpacing: 1.1),
+                          '${artist.trackCount} tracks · ${artist.followers} followers',
+                          style: BType.meta,
                         ),
                       ],
                       const SizedBox(height: BSpace.lg),
@@ -189,10 +207,6 @@ class _Body extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: BSpace.xxl),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
-                  child: Rule(),
-                ),
               ],
             ),
           ),

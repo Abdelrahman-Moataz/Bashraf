@@ -80,8 +80,8 @@ class _Colophon extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        color: BColor.ink,
-        border: Border(top: BorderSide(color: BColor.brass, width: 1)),
+        color: BColor.inkRaised,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(BRadius.xl)),
       ),
       child: ListView(
         controller: controller,
@@ -90,8 +90,7 @@ class _Colophon extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('COLOPHON',
-                    style: BType.key.copyWith(color: BColor.brass, letterSpacing: 2.6)),
+                child: Text('Credit and licence', style: BType.title),
               ),
               const Lozenge(size: 3),
             ],
@@ -105,11 +104,11 @@ class _Colophon extends StatelessWidget {
           ),
           const SizedBox(height: BSpace.sm),
           Text(
-            track.artistName.toUpperCase(),
-            style: BType.monoSmall.copyWith(color: BColor.textSoft, letterSpacing: 1.2),
+            track.artistName,
+            style: BType.body.copyWith(color: BColor.textSoft),
           ),
-          const SizedBox(height: BSpace.xxl),
-          const Rule(color: BColor.brassDim),
+          const SizedBox(height: BSpace.xl),
+          const Rule(),
           const SizedBox(height: BSpace.lg),
 
           _Entry(label: 'Artist', value: track.artistName, onTap: artistTap),
@@ -129,7 +128,7 @@ class _Colophon extends StatelessWidget {
           const Rule(),
           const SizedBox(height: BSpace.lg),
 
-          Text('THE CREDIT LINE', style: BType.key),
+          Text('The credit line', style: BType.label),
           const SizedBox(height: BSpace.sm),
           Text(credit, style: BType.body.copyWith(color: BColor.text)),
           const SizedBox(height: BSpace.sm),
@@ -213,7 +212,7 @@ class _Entry extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          SizedBox(width: 92, child: Text(label.toUpperCase(), style: BType.key)),
+          SizedBox(width: 92, child: Text(label, style: BType.meta)),
           Expanded(
             child: Text(
               value.isEmpty ? '—' : value,

@@ -63,16 +63,19 @@ class SkeletonRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 58,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
-            child: Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(BSpace.gutter, 3, BSpace.gutter, 3),
+      child: Container(
+          height: BSize.row,
+          padding: const EdgeInsets.symmetric(horizontal: BSpace.md),
+          decoration: BoxDecoration(
+            color: BColor.surface,
+            borderRadius: BorderRadius.circular(BRadius.lg),
+          ),
+          child: Row(
               children: [
                 if (art)
-                  const SkeletonBlock(width: 40, height: 40)
+                  const SkeletonBlock(width: BSize.rowArt, height: BSize.rowArt)
                 else if (index)
                   const SizedBox(
                     width: 30,
@@ -96,12 +99,6 @@ class SkeletonRow extends StatelessWidget {
               ],
             ),
           ),
-        ),
-        const Padding(
-          padding: EdgeInsets.only(left: BSpace.gutter),
-          child: Rule(color: BColor.line),
-        ),
-      ],
     );
   }
 }
@@ -126,11 +123,18 @@ class SkeletonPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(BSpace.gutter, BSpace.lg, BSpace.gutter, 0),
-                    child: SkeletonBlock(width: 96, height: 10),
+                    padding: EdgeInsets.fromLTRB(BSpace.gutter, BSpace.md, BSpace.gutter, 0),
+                    child: SkeletonBlock(width: 120, height: 22),
                   ),
-                  const SizedBox(height: BSpace.lg),
-                  if (plate) SkeletonBlock(width: w, height: w),
+                  const SizedBox(height: BSpace.md),
+                  if (plate)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(BRadius.xl),
+                        child: SkeletonBlock(width: w - BSpace.gutter * 2, height: w - BSpace.gutter * 2),
+                      ),
+                    ),
                   const SizedBox(height: BSpace.xl),
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: BSpace.gutter),
@@ -181,31 +185,32 @@ class RuledEmpty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Container(
+      padding: const EdgeInsets.all(BSpace.lg),
+      decoration: BoxDecoration(
+        color: BColor.surface,
+        borderRadius: BorderRadius.circular(BRadius.lg),
+      ),
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Rule(),
-        const SizedBox(height: BSpace.lg),
-        Text(label.toUpperCase(), style: BType.key.copyWith(color: BColor.brass)),
-        const SizedBox(height: BSpace.md),
-        Text(title, style: BType.serifSmall.copyWith(fontSize: 26)),
-        const SizedBox(height: BSpace.sm),
+        Text(label, style: BType.key.copyWith(color: BColor.accent)),
+        const SizedBox(height: BSpace.xs),
+        Text(title, style: BType.title.copyWith(fontSize: 18)),
+        const SizedBox(height: BSpace.xs),
         Text(note, style: BType.body.copyWith(color: BColor.textMute)),
         if (action != null) ...[
-          const SizedBox(height: BSpace.lg),
+          const SizedBox(height: BSpace.md),
           Pressable(
             onTap: onAction,
             child: Text(
-              action!.toUpperCase(),
-              style: BType.key.copyWith(
-                color: BColor.text,
-                decoration: TextDecoration.underline,
-                decorationColor: BColor.brass,
-              ),
+              action!,
+              style: BType.label.copyWith(color: BColor.accent),
             ),
           ),
         ],
       ],
+      ),
     );
   }
 }
