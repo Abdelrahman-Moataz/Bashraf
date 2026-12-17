@@ -18,8 +18,25 @@ import 'search_screen.dart';
 class AudiusShelfScreen extends StatefulWidget {
   const AudiusShelfScreen({super.key});
 
-  /// The words people actually type. Each one is a way in.
-  static const words = ['عربي', 'حبيبي', 'طرب', 'راب عربي', 'موسيقى'];
+  /// The words people actually type, and the artists they type by name.
+  /// Each one is a way in; together they are what the shelf can reach.
+  static const words = [
+    'عربي',
+    'حبيبي',
+    'طرب',
+    'راب عربي',
+    'موسيقى',
+    'فيروز',
+    'عمرو دياب',
+    'نانسي عجرم',
+    'كاظم الساهر',
+    'محمد منير',
+    'وردة',
+    'صباح',
+    'راشد الماجد',
+    'شيرين',
+    'تامر حسني',
+  ];
 
   @override
   State<AudiusShelfScreen> createState() => _AudiusShelfScreenState();
@@ -30,16 +47,20 @@ class _AudiusShelfScreenState extends State<AudiusShelfScreen> {
 
   Future<List<AudiusArtist>> _load() async {
     final api = Audius.instance;
-    final lists = await Future.wait(
-      AudiusShelfScreen.words.map((w) => api.artistsFromTracks(w, limit: 20)),
-    );
-    // One artist can answer two words; the page shows them once.
+    // One artist can answer two words; the page shows them once. Words are
+    // asked a few at a time: fifteen at once gets the shelf rate-limited, and
+    // a rate-limited shelf looks empty.
     final seen = <String>{};
     final out = <AudiusArtist>[];
-    for (final list in lists) {
-      for (final a in list) {
-        if (a.picture.isEmpty) continue;
-        if (seen.add(a.id)) out.add(a);
+    for (var i = 0; i < AudiusShelfScreen.words.length; i += 3) {
+      final batch = AudiusShelfScreen.words.skip(i).take(3);
+      final lists = await Future.wait(batch.map((w) =>
+          api.artistsFromTracks(w, limit: 12).catchError((Object _) => const <AudiusArtist>[])));
+      for (final list in lists) {
+        for (final a in list) {
+          if (a.picture.isEmpty) continue;
+          if (seen.add(a.id)) out.add(a);
+        }
       }
     }
     return out;

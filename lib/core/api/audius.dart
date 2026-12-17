@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'arabic.dart';
 import 'models.dart';
 
 /// Audius: the second shelf.
@@ -126,25 +127,39 @@ class Audius {
   Future<AudiusResults> search(String query, {int limit = 20}) async {
     final q = normalise(query);
     if (q.isEmpty) return AudiusResults.empty;
-    final res = await _dio.get<Map<String, dynamic>>(
-      '$_base/tracks/search',
-      queryParameters: {'query': q, 'app_name': _app, 'limit': limit},
-    );
-    final rows = ((res.data?['data'] as List?) ?? const [])
-        .whereType<Map>()
-        .map((e) => e.cast<String, dynamic>())
-        .toList();
+
+    // An Arabic query is asked in every spelling worth asking: as typed, with
+    // the letters folded, and under the Latin name the catalogue uses.
+    final variants = Arabic.variants(query);
+    final seenIds = <String>{};
     final out = <Track>[];
     var dropped = 0;
-    for (final r in rows) {
-      if (!_playable(r) || _isRip(r)) {
-        dropped++;
-        continue;
+    var seen = 0;
+    for (final v in variants) {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '$_base/tracks/search',
+        queryParameters: {'query': v, 'app_name': _app, 'limit': limit},
+      );
+      final rows = ((res.data?['data'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList();
+      seen += rows.length;
+      for (final r in rows) {
+        if (!_playable(r) || _isRip(r)) {
+          dropped++;
+          continue;
+        }
+        final t = _track(r);
+        if (t != null && seenIds.add(t.id)) out.add(t);
       }
-      final t = _track(r);
-      if (t != null) out.add(t);
     }
-    return AudiusResults(tracks: out, seen: rows.length, dropped: dropped);
+    // An Arabic query answers in Arabic: a Latin-title track that the
+    // catalogue matched by fuzzy spelling is not what he asked for.
+    final filtered = Arabic.hasArabic(query)
+        ? out.where((t) => Arabic.hasArabic('${t.name} ${t.artistName}')).toList()
+        : out;
+    return AudiusResults(tracks: filtered, seen: seen, dropped: dropped);
   }
 
   /// One artist, by the id this client hands out (without the prefix).

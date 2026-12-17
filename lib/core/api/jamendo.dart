@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'arabic.dart';
 import 'models.dart';
 
 /// Raised when Jamendo answers with an error envelope or the network fails.
@@ -109,21 +110,39 @@ class Jamendo {
     int limit = 30,
     int offset = 0,
   }) async {
-    final rows = await _get('/tracks/', {
-      'limit': limit,
-      'offset': offset,
-      // An album's tracks come back in track order; asking for any other
-      // sort makes Jamendo reject the whole call.
-      if (albumId == null) 'order': order,
-      'include': _include,
-      'audioformat': audioFormat,
-      if (tag != null) 'fuzzytags': tag,
-      if (mood != null) 'fuzzytags': mood,
-      if (albumId != null) 'album_id': albumId,
-      if (artistId != null) 'artist_id': artistId,
-      if (search != null) 'namesearch': search,
-    });
-    return rows.map(Track.fromJson).toList();
+    Map<String, dynamic> params(String term) => {
+          'limit': limit,
+          'offset': offset,
+          // An album's tracks come back in track order; asking for any other
+          // sort makes Jamendo reject the whole call.
+          if (albumId == null) 'order': order,
+          'include': _include,
+          'audioformat': audioFormat,
+          if (tag != null) 'fuzzytags': tag,
+          if (mood != null) 'fuzzytags': mood,
+          if (albumId != null) 'album_id': albumId,
+          if (artistId != null) 'artist_id': artistId,
+          if (term.isNotEmpty) 'namesearch': term,
+        };
+
+    if (search == null) {
+      final rows = await _get('/tracks/', params(''));
+      return rows.map(Track.fromJson).toList();
+    }
+
+    // An Arabic query is asked in every spelling that can match, and the
+    // answers are merged: Jamendo indexes most Arabic artists under a Latin
+    // name, so the query as typed often finds nothing on its own.
+    final seen = <String>{};
+    final out = <Track>[];
+    for (final term in Arabic.variants(search)) {
+      final rows = await _get('/tracks/', params(term));
+      for (final r in rows) {
+        final t = Track.fromJson(r);
+        if (seen.add(t.id)) out.add(t);
+      }
+    }
+    return out;
   }
 
   Future<List<Album>> albums({
