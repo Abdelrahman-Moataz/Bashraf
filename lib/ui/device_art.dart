@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import 'package:flutter/services.dart';
 
 import '../core/api/models.dart';
 import '../core/design/tokens.dart';
@@ -36,18 +36,14 @@ class _DeviceArtState extends State<DeviceArt> {
       setState(() => _done = true);
       return;
     }
-    final id = int.tryParse(widget.track.id.split(':').last);
-    if (id == null) {
+    final id = widget.track.id.split(':').last;
+    if (id.isEmpty) {
       setState(() => _done = true);
       return;
     }
     try {
-      final bytes = await OnAudioQuery().queryArtwork(
-        id,
-        ArtworkType.AUDIO,
-        size: 600,
-        format: ArtworkFormat.JPEG,
-      );
+      final bytes = await const MethodChannel('app.bashraf/device')
+          .invokeMethod<Uint8List>('artwork', {'id': id});
       if (!mounted) return;
       setState(() {
         _bytes = bytes;

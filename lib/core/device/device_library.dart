@@ -1,7 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/models.dart';
@@ -27,7 +28,7 @@ class DeviceLibrary extends ChangeNotifier {
   static const _cacheKey = 'device_tracks_v1';
   static const _askedKey = 'device_asked_v1';
 
-  final OnAudioQuery _query = OnAudioQuery();
+  static const _channel = MethodChannel('app.bashraf/device');
 
   DeviceAccess _access = DeviceAccess.unknown;
   DeviceAccess get access => _access;
@@ -54,6 +55,22 @@ class DeviceLibrary extends ChangeNotifier {
 
   bool get supported => !kIsWeb && Platform.isAndroid;
 
+  /// Android 13 asks about music and audio; before that it is the shared
+  /// storage permission. permission_handler maps the first to Permission.audio.
+  Future<PermissionStatus> _askPermission() async {
+    final audio = await Permission.audio.request();
+    if (audio.isGranted) return audio;
+    // Older Android reports `audio` as restricted; the storage permission is
+    // the one that actually guards the media index there.
+    final storage = await Permission.storage.request();
+    return storage.isGranted ? storage : audio;
+  }
+
+  Future<bool> _hasPermission() async {
+    if (await Permission.audio.isGranted) return true;
+    return Permission.storage.isGranted;
+  }
+
   /// The last scan, so the library is not empty while the index is read again.
   Future<void> loadCache() async {
     if (!supported) {
@@ -74,7 +91,7 @@ class DeviceLibrary extends ChangeNotifier {
     if (asked) {
       // Asked before: read the current answer without showing a prompt.
       try {
-        final ok = await _query.permissionsStatus();
+        final ok = await _hasPermission();
         _access = ok ? DeviceAccess.granted : DeviceAccess.denied;
         notifyListeners();
       } catch (_) {
@@ -93,15 +110,15 @@ class DeviceLibrary extends ChangeNotifier {
     }
     _error = null;
     try {
-      final ok = await _query.permissionsRequest();
+      final status = await _askPermission();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_askedKey, true);
-      if (!ok) {
-        // Refused once is not refused for good: the system decides.
-        final again = await _query.permissionsStatus();
-        _access = again ? DeviceAccess.granted : DeviceAccess.denied;
+      if (!status.isGranted) {
+        _access = status.isPermanentlyDenied
+            ? DeviceAccess.blocked
+            : DeviceAccess.denied;
         notifyListeners();
-        return again;
+        return false;
       }
       _access = DeviceAccess.granted;
       notifyListeners();
@@ -116,9 +133,9 @@ class DeviceLibrary extends ChangeNotifier {
   }
 
   Future<void> openSettings() async {
+    await openAppSettings();
     try {
-      await _query.permissionsRequest(retryRequest: true);
-      final ok = await _query.permissionsStatus();
+      final ok = await _hasPermission();
       _access = ok ? DeviceAccess.granted : DeviceAccess.blocked;
       notifyListeners();
       if (ok) await scan();
@@ -135,23 +152,19 @@ class DeviceLibrary extends ChangeNotifier {
     _scanning = true;
     notifyListeners();
     try {
-      final songs = await _query.querySongs(
-        sortType: SongSortType.TITLE,
-        orderType: OrderType.ASC_OR_SMALLER,
-        uriType: UriType.EXTERNAL,
-        ignoreCase: true,
-      );
+      final rows = await _channel.invokeListMethod<Map<Object?, Object?>>('songs') ??
+          const <Map<Object?, Object?>>[];
       final out = <Track>[];
-      for (final s in songs) {
-        final uri = s.uri ?? (s.data.isEmpty ? '' : Uri.file(s.data).toString());
+      for (final r in rows) {
+        final uri = (r['uri'] ?? '').toString();
         if (uri.isEmpty) continue;
         out.add(Track.fromDevice(
-          id: '${s.id}',
-          title: s.title,
-          artist: s.artist ?? '',
-          album: s.album ?? '',
-          albumId: '${s.albumId ?? ''}',
-          duration: Duration(milliseconds: s.duration ?? 0),
+          id: (r['id'] ?? '').toString(),
+          title: (r['title'] ?? '').toString(),
+          artist: (r['artist'] ?? '').toString(),
+          album: (r['album'] ?? '').toString(),
+          albumId: (r['albumId'] ?? '').toString(),
+          duration: Duration(milliseconds: int.tryParse('${r['duration']}') ?? 0),
           uri: uri,
           position: out.length + 1,
         ));
@@ -179,15 +192,11 @@ class DeviceLibrary extends ChangeNotifier {
         return await f.exists();
       }
       // A content address: ask the media index for that row.
-      final id = int.tryParse(t.id.split(':').last);
-      if (id == null) return true;
-      final rows = await _query.querySongs(
-        sortType: SongSortType.TITLE,
-        orderType: OrderType.ASC_OR_SMALLER,
-        uriType: UriType.EXTERNAL,
-        ignoreCase: true,
-      );
-      return rows.any((r) => r.id == id);
+      final id = t.id.split(':').last;
+      if (id.isEmpty) return true;
+      final rows = await _channel.invokeListMethod<Map<Object?, Object?>>('songs') ??
+          const <Map<Object?, Object?>>[];
+      return rows.any((r) => (r['id'] ?? '').toString() == id);
     } catch (_) {
       return true;
     }
