@@ -174,7 +174,13 @@ class _QueueSheet extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(width: BSpace.sm),
-                                    Text(clock(t.duration), style: BType.mono),
+                                    Text(
+                                      t.isRadio ? 'LIVE' : clock(t.duration),
+                                      style: BType.mono.copyWith(
+                                        color: t.isRadio ? BColor.accent : null,
+                                        fontWeight: t.isRadio ? FontWeight.w700 : null,
+                                      ),
+                                    ),
                                     ReorderableDragStartListener(
                                       index: i,
                                       child: const SizedBox(

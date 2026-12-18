@@ -12,6 +12,7 @@ import '../core/api/audius.dart';
 import '../features/artist_screen.dart';
 import '../features/audius_artist_screen.dart';
 import '../features/audius_shelf_screen.dart';
+import '../features/radio_screen.dart';
 import '../features/tag_screen.dart';
 import 'catalogue.dart';
 import 'credit_sheet.dart';
@@ -70,6 +71,11 @@ void openAlbum(BuildContext context, String id) {
   // so this does nothing rather than pretending.
   if (id.isEmpty) return;
   Navigator.of(context).push(paperRoute(AlbumScreen(albumId: id)));
+}
+
+/// Live radio has its own page: a station is not a track you can keep.
+void openRadio(BuildContext context) {
+  Navigator.of(context).push(paperRoute(const RadioScreen()));
 }
 
 void openAudiusShelf(BuildContext context) {
@@ -140,7 +146,7 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
                 Navigator.of(ctx).pop();
                 openArtist(context, track.artistId);
               }),
-            if (!track.isDevice)
+            if (!track.isDevice && !track.isRadio)
             () {
               final pl = PlayerScope.read(context);
               final st = pl.downloads.stateOf(track.id);
@@ -195,7 +201,7 @@ Future<void> showTrackMenu(BuildContext context, Track track) {
                 ],
               ),
             ),
-            if (!track.isDevice) ...[
+            if (!track.isDevice && !track.isRadio) ...[
             const Rule(),
             _item(ctx, 'Credit and licence', () {
               Navigator.of(ctx).pop();

@@ -194,6 +194,58 @@ class _Content extends StatelessWidget {
         ],
 
         const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
+
+        // Live radio: its own page, because a station is a stream and not a
+        // track you can keep.
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+            child: Semantics(
+              container: true,
+              button: true,
+              label: 'Live radio',
+              child: Pressable(
+                onTap: () => openRadio(context),
+                child: Container(
+                  padding: const EdgeInsets.all(BSpace.md),
+                  decoration: BoxDecoration(
+                    color: BColor.surface,
+                    borderRadius: BorderRadius.circular(BRadius.sm),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: BColor.accentSoft,
+                          borderRadius: BorderRadius.circular(BRadius.xs),
+                        ),
+                        child: const Icon(Icons.podcasts_rounded,
+                            size: 24, color: BColor.accent),
+                      ),
+                      const SizedBox(width: BSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Live radio', style: BType.bodyStrong.copyWith(fontSize: 15.5)),
+                            const SizedBox(height: 2),
+                            Text('Arabic stations, playing live', style: BType.meta),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded,
+                          size: 24, color: BColor.textMute),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+
+        const SliverToBoxAdapter(child: SizedBox(height: BSpace.xxl)),
         SliverToBoxAdapter(
           child: _Row(
             title: 'Genres',

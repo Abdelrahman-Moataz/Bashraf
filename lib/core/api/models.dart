@@ -3,6 +3,7 @@ class Track {
   static const sourceJamendo = 'jamendo';
   static const sourceAudius = 'audius';
   static const sourceDevice = 'device';
+  static const sourceRadio = 'radio';
 
   const Track({
     required this.id,
@@ -54,6 +55,10 @@ class Track {
   /// A song that lives on his phone. It is played where it lies: the audio
   /// field is a content:// address, never a copy and never a re-encode.
   bool get isDevice => source == sourceDevice;
+
+  /// A live stream. It has no length, no file and no credit line to keep:
+  /// it is played as it arrives and never recorded.
+  bool get isRadio => source == sourceRadio;
 
   /// Built from one row of the phone's own media index.
   factory Track.fromDevice({

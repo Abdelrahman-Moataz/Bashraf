@@ -279,7 +279,20 @@ class _Body extends StatelessWidget {
                       ),
                       clipBehavior: Clip.antiAlias,
                       child: arrived
-                          ? (track.isDevice
+                          ? (track.isRadio
+                              ? Container(
+                                  color: BColor.surfaceHigh,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(Icons.podcasts_rounded,
+                                          size: side * 0.2, color: BColor.textFaint),
+                                      const SizedBox(height: 14),
+                                      Text('Live radio', style: BType.meta),
+                                    ],
+                                  ),
+                                )
+                              : track.isDevice
                               ? DeviceArt(track: track, size: side)
                               : Image.network(
                                   track.art(600),
@@ -307,7 +320,7 @@ class _Body extends StatelessWidget {
                                 style: BType.meta,
                               ),
                             ),
-                            if (player.quality.isNotEmpty && !track.isDevice)
+                            if (player.quality.isNotEmpty && !track.isDevice && !track.isRadio)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 4),
@@ -356,7 +369,7 @@ class _Body extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            Builder(builder: (context) {
+                            if (!track.isRadio) Builder(builder: (context) {
                               final liked = LibraryScope.of(context).isLiked(track.id);
                               void toggle() {
                                 HapticFeedback.selectionClick();
@@ -411,7 +424,35 @@ class _Body extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: BSpace.lg),
-                  _Progress(player: player),
+                  if (track.isRadio)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: BColor.accentSoft,
+                              borderRadius: BorderRadius.circular(BRadius.full),
+                            ),
+                            child: Text('LIVE',
+                                style: BType.key.copyWith(
+                                    color: BColor.accent, fontWeight: FontWeight.w700)),
+                          ),
+                          const SizedBox(width: BSpace.sm),
+                          Expanded(
+                            child: Text(
+                              'Playing as it arrives. Nothing is recorded or saved.',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: BType.meta,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    _Progress(player: player),
                   const SizedBox(height: BSpace.md),
                   _Transport(
                     player: player,
@@ -684,7 +725,9 @@ class _CreditStrip extends StatelessWidget {
               const SizedBox(width: BSpace.md),
               Expanded(
                 child: Text(
-                  track.isDevice
+                  track.isRadio
+                      ? '${track.artistName} · live radio · directory: radio-browser.info'
+                      : track.isDevice
                       ? '${track.artistName} · your own file, on this phone'
                       : '${track.artistName} · ${track.isAudius ? 'Audius · OML' : 'Jamendo · ${licenceLabel(track.licenseUrl)}'}',
                   maxLines: 1,
@@ -692,7 +735,7 @@ class _CreditStrip extends StatelessWidget {
                   style: BType.meta,
                 ),
               ),
-              if (!track.isDevice) ...[
+              if (!track.isDevice && !track.isRadio) ...[
                 const SizedBox(width: BSpace.sm),
                 Text('Credit', style: BType.label.copyWith(color: BColor.accent)),
               ],
