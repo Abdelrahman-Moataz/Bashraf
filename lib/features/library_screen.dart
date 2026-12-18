@@ -137,7 +137,7 @@ class LibraryScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: BSpace.gutter),
                   child: Pressable(
                     scale: 1,
-                    onTap: p.tracks.isEmpty ? null : () => player.play(p.tracks, 0),
+                    onTap: () => openPlaylist(context, p.id),
                     child: Container(
                       height: 64,
                       padding: const EdgeInsets.symmetric(horizontal: BSpace.xs),
@@ -169,18 +169,30 @@ class LibraryScreen extends StatelessWidget {
                                 Text(
                                   p.tracks.isEmpty
                                       ? 'Empty'
-                                      : '${p.tracks.length} tracks',
+                                      : '${p.tracks.length} ${p.tracks.length == 1 ? 'track' : 'tracks'}',
                                   style: BType.meta,
                                 ),
                               ],
                             ),
                           ),
-                          Icon(
-                            p.tracks.isEmpty
-                                ? Icons.play_arrow_rounded
-                                : Icons.play_circle_fill_rounded,
-                            size: 30,
-                            color: p.tracks.isEmpty ? BColor.textFaint : BColor.accent,
+                          Pressable(
+                            haptic: false,
+                            onTap: p.tracks.isEmpty
+                                ? null
+                                : () => player.play(p.tracks, 0),
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Icon(
+                                p.tracks.isEmpty
+                                    ? Icons.play_arrow_rounded
+                                    : Icons.play_circle_fill_rounded,
+                                size: 30,
+                                color: p.tracks.isEmpty
+                                    ? BColor.textFaint
+                                    : BColor.accent,
+                              ),
+                            ),
                           ),
                         ],
                       ),

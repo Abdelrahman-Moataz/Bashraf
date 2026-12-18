@@ -18,6 +18,7 @@ import 'catalogue.dart';
 import 'credit_sheet.dart';
 import 'flight.dart';
 import 'player_screen.dart';
+import '../features/playlist_screen.dart';
 import 'pressable.dart';
 
 /// Every page in the app arrives the same way: it fades in and lifts a hair.
@@ -94,6 +95,11 @@ void openArtist(BuildContext context, String id) {
   // this shelf has its own artist page.
   if (id.startsWith('audius:')) return;
   Navigator.of(context).push(paperRoute(ArtistScreen(artistId: id)));
+}
+
+/// One of his own lists, in its own page.
+void openPlaylist(BuildContext context, String playlistId) {
+  Navigator.of(context).push(paperRoute(PlaylistScreen(playlistId: playlistId)));
 }
 
 void openTag(BuildContext context, Tag tag, {required bool isMood}) {
@@ -259,7 +265,7 @@ Future<void> showAddToList(BuildContext context, Track track) {
                 Navigator.of(ctx).pop();
               }),
             _item(ctx, 'New list', () async {
-              final name = await _askName(ctx);
+              final name = await askListName(ctx);
               if (name == null) return;
               final p = library.createPlaylist(name);
               library.addToPlaylist(p.id, track);
@@ -273,8 +279,10 @@ Future<void> showAddToList(BuildContext context, Track track) {
   );
 }
 
-Future<String?> _askName(BuildContext context) {
-  final controller = TextEditingController();
+Future<String?> askListName(BuildContext context, {String? initial}) {
+  final controller = TextEditingController(text: initial ?? '');
+  controller.selection =
+      TextSelection(baseOffset: 0, extentOffset: controller.text.length);
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(

@@ -104,6 +104,7 @@ class Library extends ChangeNotifier {
 
   bool _ready = false;
   Timer? _saveTimer;
+  Future<void> _writing = Future<void>.value();
 
   bool get ready => _ready;
   List<Track> get liked => List.unmodifiable(_liked);
@@ -146,7 +147,7 @@ class Library extends ChangeNotifier {
       _liked.insert(0, t);
     }
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   /// Newest first, one entry per track.
@@ -155,7 +156,7 @@ class Library extends ChangeNotifier {
     _recent.insert(0, RecentEntry(track: t, at: DateTime.now()));
     if (_recent.length > 80) _recent.removeRange(80, _recent.length);
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   void setResume(List<Track> queue, int index, Duration position) {
@@ -172,7 +173,7 @@ class Library extends ChangeNotifier {
   void clearResume() {
     _resume = null;
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   Playlist createPlaylist(String name) {
@@ -184,7 +185,7 @@ class Library extends ChangeNotifier {
     );
     _playlists.add(p);
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
     return p;
   }
 
@@ -194,7 +195,7 @@ class Library extends ChangeNotifier {
     if (_playlists[at].tracks.any((e) => e.id == t.id)) return;
     _playlists[at].tracks.add(t);
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   void removeFromPlaylist(String playlistId, String trackId) {
@@ -202,7 +203,7 @@ class Library extends ChangeNotifier {
     if (at < 0) return;
     _playlists[at].tracks.removeWhere((e) => e.id == trackId);
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   void renamePlaylist(String playlistId, String name) {
@@ -211,41 +212,86 @@ class Library extends ChangeNotifier {
     _playlists[at].name =
         name.trim().isEmpty ? _playlists[at].name : name.trim();
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
   void deletePlaylist(String playlistId) {
     _playlists.removeWhere((e) => e.id == playlistId);
     notifyListeners();
-    _scheduleSave();
+    _saveNow();
   }
 
-  void _scheduleSave() {
+  /// A change he made on purpose is written at once, not on exit: Android can
+  /// take the process away without ever calling dispose, and a like that only
+  /// exists in memory is a like he lost.
+  void _saveNow() {
     _saveTimer?.cancel();
-    _saveTimer = Timer(const Duration(milliseconds: 700), _save);
+    _saveTimer = null;
+    unawaited(_write());
   }
 
-  Future<void> _save() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _key,
-        jsonEncode({
-          'liked': _liked.map((t) => t.toJson()).toList(),
-          'recent': _recent.map((e) => e.toJson()).toList(),
-          'playlists': _playlists.map((e) => e.toJson()).toList(),
-          if (_resume != null) 'resume': _resume!.toJson(),
-        }),
-      );
-    } catch (_) {
-      // If the write fails the app keeps working; the next change retries.
+  /// A moving position is written a few times a second at most.
+  void _scheduleSave() {
+    if (_saveTimer != null) return;
+    _saveTimer = Timer(const Duration(milliseconds: 400), () {
+      _saveTimer = null;
+      unawaited(_write());
+    });
+  }
+
+  /// Writes anything still waiting, for the moment the app goes to the
+  /// background or the screen locks.
+  Future<void> flush() async {
+    if (_saveTimer != null) {
+      _saveTimer!.cancel();
+      _saveTimer = null;
     }
+    await _write();
+  }
+
+  Future<void> _write() {
+    // One write at a time, in order, so a fast burst cannot land out of order.
+    _writing = _writing.then((_) async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _key,
+          jsonEncode({
+            'liked': _liked.map((t) => t.toJson()).toList(),
+            'recent': _recent.map((e) => e.toJson()).toList(),
+            'playlists': _playlists.map((e) => e.toJson()).toList(),
+            if (_resume != null) 'resume': _resume!.toJson(),
+          }),
+        );
+      } catch (_) {
+        // If the write fails the app keeps working; the next change retries.
+      }
+    });
+    return _writing;
+  }
+
+  Playlist? byId(String playlistId) {
+    for (final p in _playlists) {
+      if (p.id == playlistId) return p;
+    }
+    return null;
+  }
+
+  void moveTrack(String playlistId, int from, int to) {
+    final p = byId(playlistId);
+    if (p == null) return;
+    if (from < 0 || from >= p.tracks.length) return;
+    if (to < 0 || to > p.tracks.length) return;
+    final t = p.tracks.removeAt(from);
+    p.tracks.insert(to > from ? to - 1 : to, t);
+    notifyListeners();
+    _saveNow();
   }
 
   @override
   void dispose() {
     _saveTimer?.cancel();
-    _save();
+    unawaited(_write());
     super.dispose();
   }
 }

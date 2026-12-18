@@ -34,6 +34,14 @@ Future<void> main() async {
   final library = Library();
   await library.load();
 
+  // Leaving the app is not the only way it can end. Write whatever is still
+  // waiting the moment it goes to the background or the screen locks.
+  AppLifecycleListener(
+    onPause: () => unawaited(library.flush()),
+    onHide: () => unawaited(library.flush()),
+    onDetach: () => unawaited(library.flush()),
+  );
+
   // The phone's own music: the last scan is shown at once, and nothing is
   // asked for until he opens the section that offers it.
   unawaited(DeviceLibrary.instance.loadCache());
