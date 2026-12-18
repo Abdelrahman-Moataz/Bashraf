@@ -255,7 +255,9 @@ class _Body extends StatelessWidget {
                   SizedBox(
                     width: BSize.tap,
                     child: Text(
-                      total > 0 ? '$position / $total' : '',
+                      track.isRadio
+                          ? 'Live'
+                          : (total > 0 ? '$position / $total' : ''),
                       textAlign: TextAlign.right,
                       style: BType.meta,
                     ),
@@ -481,7 +483,7 @@ class _Body extends StatelessWidget {
                     ),
                   ),
                   const Rule(),
-                  _UpNext(player: player),
+                  if (!track.isRadio) _UpNext(player: player),
                   const SizedBox(height: BSpace.sm),
                 ],
               ),
