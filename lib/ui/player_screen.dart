@@ -443,13 +443,27 @@ class _Body extends StatelessWidget {
                           ),
                           const SizedBox(width: BSpace.sm),
                           Expanded(
-                            child: Text(
-                              'Playing as it arrives. Nothing is recorded or saved.',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: BType.meta,
-                            ),
+                            child: player.streamError == null
+                                ? Text(
+                                    'Playing as it arrives. Nothing is recorded or saved.',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: BType.meta,
+                                  )
+                                : Text(
+                                    player.streamError!,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: BType.meta.copyWith(color: BColor.textSoft),
+                                  ),
                           ),
+                          if (player.streamError != null)
+                            LinkWord(
+                              label: 'RECONNECT',
+                              style: BType.key.copyWith(
+                                  color: BColor.brass, letterSpacing: 1.6),
+                              onTap: () => player.retryStream(),
+                            ),
                         ],
                       ),
                     )
@@ -459,6 +473,7 @@ class _Body extends StatelessWidget {
                   _Transport(
                     player: player,
                     isDevice: track.isDevice,
+                    isRadio: track.isRadio,
                     onQueue: () => showQueueSheet(
                       context,
                       onOpenAlbum: (id) => openAlbum(context, id),
@@ -538,12 +553,17 @@ class _Transport extends StatelessWidget {
     required this.onQueue,
     required this.onCredit,
     this.isDevice = false,
+    this.isRadio = false,
   });
 
   final PlayerController player;
   final VoidCallback onQueue;
   final VoidCallback onCredit;
   final bool isDevice;
+
+  /// A live stream has nothing to skip to, so the two skip buttons go away
+  /// rather than stopping the station when pressed.
+  final bool isRadio;
 
   @override
   Widget build(BuildContext context) {
@@ -565,6 +585,7 @@ class _Transport extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (!isRadio)
           Semantics(
             container: true,
             button: true,
@@ -612,7 +633,8 @@ class _Transport extends StatelessWidget {
             ),
           ),
           ),
-          const SizedBox(width: BSpace.sm),
+          if (!isRadio) const SizedBox(width: BSpace.sm),
+          if (!isRadio)
           Semantics(
             container: true,
             button: true,
@@ -632,7 +654,7 @@ class _Transport extends StatelessWidget {
           ),
           ),
           const Spacer(),
-          if (isDevice) const SizedBox(width: 48) else
+          if (isDevice || isRadio) const SizedBox(width: 48) else
           Semantics(
             button: true,
             label: 'Credit and licence',
@@ -718,7 +740,7 @@ class _CreditStrip extends StatelessWidget {
       child: Pressable(
         haptic: false,
         scale: 0.995,
-        onTap: onTap,
+        onTap: track.isRadio ? null : onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: BSpace.sm),
           child: Row(

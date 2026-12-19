@@ -51,6 +51,10 @@ class Station {
         instruments: const [],
         vocal: '',
         source: Track.sourceRadio,
+        streamLabel: [
+          if (bitrate > 0) '$bitrate kbps',
+          if (codec.isNotEmpty) codec,
+        ].join(' '),
       );
 }
 

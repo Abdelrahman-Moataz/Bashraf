@@ -22,6 +22,10 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   /// it, MP3 when it does not. The interface says which.
   String quality = '';
 
+  /// Set when a stream refused or dropped. The player shows it instead of
+  /// pretending to play, and offers to try again.
+  String? streamError;
+
   /// Set at boot. When a track is on the device it is played from the file,
   /// which is what makes the app work with no network at all.
   DownloadStore? downloads;
@@ -37,6 +41,7 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration?>? _durSub;
+  StreamSubscription<PlaybackEvent>? _errorSub;
 
   Future<void> _wire() async {
     try {
@@ -62,19 +67,35 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         }
       }
     });
+    // A live stream that drops reports it here and nowhere else.
     _posSub = player.positionStream.listen((_) => _broadcast());
+    _errorSub = player.playbackEventStream.listen(
+      (_) {},
+      onError: (Object e) {
+        final message = '$e';
+        if (current?.isRadio == true) {
+          streamError = message.contains('Cleartext') || message.contains('cleartext')
+              ? 'This station sends plain http, which the phone refused.'
+              : 'The stream stopped.';
+        }
+        _broadcast();
+      },
+    );
     _durSub = player.durationStream.listen((_) => _broadcast());
   }
 
   void _broadcast() {
     final state = player.playerState;
+    // A live stream cannot be skipped, stopped, or scrubbed: it offers play
+    // and pause and nothing else, here and on the lock screen.
+    final live = current?.isRadio == true;
     playbackState.add(PlaybackState(
       controls: [
-        MediaControl.skipToPrevious,
+        if (!live) MediaControl.skipToPrevious,
         if (state.playing) MediaControl.pause else MediaControl.play,
-        MediaControl.skipToNext,
+        if (!live) MediaControl.skipToNext,
       ],
-      systemActions: const {MediaAction.seek},
+      systemActions: live ? const {} : const {MediaAction.seek},
       androidCompactActionIndices: const [0, 1, 2],
       processingState: switch (state.processingState) {
         ProcessingState.idle => AudioProcessingState.idle,
@@ -136,14 +157,47 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     index = i;
     final track = tracks[i];
     mediaItem.add(_media(track));
+
+    // A live station: try the secure address first, since most hosts publish
+    // one even when the directory lists the plain one, and fall back to the
+    // address the directory gave. A station that refuses both says so.
+    if (track.isRadio) {
+      final candidates = <String>[
+        if (track.audio.startsWith('http://'))
+          'https://${track.audio.substring('http://'.length)}',
+        track.audio,
+      ];
+      Object? last;
+      for (final url in candidates) {
+        try {
+          await player.setAudioSource(
+              AudioSource.uri(Uri.parse(url), tag: _media(track)));
+          quality = track.qualityLabel;
+          streamError = null;
+          await player.play();
+          _broadcast();
+          return;
+        } catch (e) {
+          last = e;
+        }
+      }
+      final message = '$last';
+      streamError = message.contains('leartext')
+          ? 'This station only sends plain http, and the phone refused it.'
+          : 'This station did not answer.';
+      _broadcast();
+      return;
+    }
+
     try {
       // The best format the catalogue has, then the guaranteed one. A track
       // that is missing its lossless copy still plays.
       final onDevice = downloads?.localPath(track.id) != null;
       await player.setAudioSource(_sourceFor(track));
       quality = onDevice ? '${track.qualityLabel} · ON DEVICE' : track.qualityLabel;
+      streamError = null;
       await player.play();
-    } catch (_) {
+    } catch (e) {
       final fallback = track.fallbackAudio;
       if (fallback != null) {
         try {
@@ -152,13 +206,21 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
             tag: _media(track),
           ));
           quality = 'MP3 128';
+          streamError = null;
           await player.play();
           return;
         } catch (_) {
           // fall through to the quiet failure below
         }
       }
-      // A dead stream should not wedge the queue; report and stay put.
+      // A dead stream should not wedge the queue, and it must not look like
+      // it is playing: say so, and let him ask for it again.
+      if (track.isRadio) {
+        final message = '$e';
+        streamError = message.contains('leartext')
+            ? 'This station sends plain http, which the phone refused.'
+            : 'This station did not answer.';
+      }
       _broadcast();
     }
   }
@@ -168,7 +230,7 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
         title: t.name,
         artist: t.artistName,
         album: t.albumName,
-        artUri: Uri.parse(t.art(600)),
+        artUri: t.art(600).isEmpty ? null : Uri.parse(t.art(600)),
         duration: t.duration,
         extras: {
           'shareUrl': t.shareUrl,
@@ -190,6 +252,9 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   @override
   Future<void> skipToNext() async {
+    // Nothing to skip to on a live stream, and stopping it is worse than
+    // doing nothing.
+    if (current?.isRadio == true) return;
     if (index < tracks.length - 1) {
       await skipToQueueItem(index + 1);
     } else {
@@ -200,6 +265,7 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
 
   @override
   Future<void> skipToPrevious() async {
+    if (current?.isRadio == true) return;
     if (player.position > const Duration(seconds: 3) || index <= 0) {
       await player.seek(Duration.zero);
     } else {
@@ -207,7 +273,15 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     }
   }
 
+  /// Asks the same station for its stream again.
+  Future<void> retryStream() async {
+    streamError = null;
+    _broadcast();
+    if (index >= 0) await skipToQueueItem(index);
+  }
+
   Future<void> disposePlayer() async {
+    await _errorSub?.cancel();
     await _stateSub?.cancel();
     await _posSub?.cancel();
     await _durSub?.cancel();

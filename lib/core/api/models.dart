@@ -25,6 +25,7 @@ class Track {
     required this.instruments,
     required this.vocal,
     this.source = sourceJamendo,
+    this.streamLabel = '',
   });
 
   final String id;
@@ -49,6 +50,10 @@ class Track {
   /// Which shelf this came from. Ids are namespaced by it, so a like, a list
   /// entry and a downloaded file can never collide across the two catalogues.
   final String source;
+
+  /// For a live stream: its real bitrate and codec, in the words people use.
+  /// A station is never "MP3 128" unless that is what it sends.
+  final String streamLabel;
 
   bool get isAudius => source == sourceAudius;
 
@@ -118,6 +123,7 @@ class Track {
       instruments: list(tags['instruments']),
       vocal: (mi['vocalinstrumental'] ?? '').toString(),
       source: (j['source'] ?? sourceJamendo).toString(),
+      streamLabel: '${j['stream_label'] ?? ''}',
     );
   }
 
@@ -128,7 +134,9 @@ class Track {
   /// best one it has; this says which that is, in the words people use.
   bool get isLossless => audio.contains('format=flac');
 
-  String get qualityLabel => isLossless ? 'FLAC' : 'MP3 128';
+  String get qualityLabel => isRadio
+      ? (streamLabel.isEmpty ? 'LIVE' : streamLabel)
+      : (isLossless ? 'FLAC' : 'MP3 128');
 
   /// The same track in the guaranteed format, for when the good one is missing.
   String? get fallbackAudio {
@@ -182,6 +190,7 @@ class Track {
         'instruments': instruments,
         'vocal': vocal,
         'source': source,
+        if (streamLabel.isNotEmpty) 'stream_label': streamLabel,
       };
 }
 

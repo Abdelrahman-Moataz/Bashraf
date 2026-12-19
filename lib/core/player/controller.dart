@@ -26,7 +26,8 @@ class PlayerController extends ChangeNotifier {
     _subs.add(handler.player.currentIndexStream.listen((_) {
       _loadPalette();
       final t = current;
-      if (t != null && !_restoring) library.recordPlay(t);
+      // A station is not a track: it never enters his history.
+      if (t != null && !_restoring && !t.isRadio) library.recordPlay(t);
       notifyListeners();
     }));
     // Remember the place, a few times a minute rather than every frame.
@@ -54,6 +55,15 @@ class PlayerController extends ChangeNotifier {
 
   /// FLAC, MP3 128: whatever is actually streaming.
   String get quality => handler.quality;
+
+  /// Why a live stream stopped, if it did.
+  String? get streamError => handler.streamError;
+
+  /// Asks the station for its stream again.
+  Future<void> retryStream() async {
+    await handler.retryStream();
+    notifyListeners();
+  }
 
   Duration get duration =>
       handler.player.duration ?? current?.duration ?? Duration.zero;
@@ -160,7 +170,9 @@ class PlayerController extends ChangeNotifier {
 
   void _maybeRemember(Duration pos) {
     final t = current;
-    if (t == null || _restoring) return;
+    // A live stream has no place to come back to, and saving it would throw
+    // away the track he was actually resuming.
+    if (t == null || _restoring || t.isRadio) return;
     final now = DateTime.now();
     if (now.difference(_lastRemember).inSeconds < 4) return;
     _lastRemember = now;

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Live radio stations are ordinary public streams, and a large share of the
+  Arabic ones (including the most listened) still publish only a plain http
+  address on a host of their own. Their hosts cannot be listed in advance, so
+  cleartext is allowed for the app's own requests. Nothing else about the app
+  changes: the catalogue, the directory and the artwork are all https.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
