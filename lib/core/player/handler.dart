@@ -5,6 +5,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../api/models.dart';
+import '../api/radio_access.dart';
 import '../downloads/downloads.dart';
 
 /// Owns playback. audio_service publishes what the lock screen, the notification
@@ -162,11 +163,12 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     // one even when the directory lists the plain one, and fall back to the
     // address the directory gave. A station that refuses both says so.
     if (track.isRadio) {
-      final candidates = <String>[
-        if (track.audio.startsWith('http://'))
-          'https://${track.audio.substring('http://'.length)}',
-        track.audio,
-      ];
+      final candidates = RadioAccess.candidates(track.audio);
+      if (candidates.isEmpty) {
+        streamError = 'This station has no address to play.';
+        _broadcast();
+        return;
+      }
       Object? last;
       for (final url in candidates) {
         try {
@@ -184,7 +186,9 @@ class BashrafHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
       final message = '$last';
       streamError = message.contains('leartext')
           ? 'This station only sends plain http, and the phone refused it.'
-          : 'This station did not answer.';
+          : RadioAccess.hasNoFallback(track.audio)
+              ? 'This station has no secure stream, so it cannot play here.'
+              : 'This station did not answer.';
       _broadcast();
       return;
     }

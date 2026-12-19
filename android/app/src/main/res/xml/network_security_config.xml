@@ -1,11 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Live radio stations are ordinary public streams, and a large share of the
-  Arabic ones (including the most listened) still publish only a plain http
-  address on a host of their own. Their hosts cannot be listed in advance, so
-  cleartext is allowed for the app's own requests. Nothing else about the app
-  changes: the catalogue, the directory and the artwork are all https.
+  Live radio stations are public streams, and a share of the Arabic ones
+  publish only a plain http address on a host of their own. Cleartext is
+  permitted for exactly those hosts and for nothing else: every other
+  request the app makes, the catalogue and the directory included, stays
+  https-only. This list and RadioAccess.plainOnlyHosts are generated from
+  the same sweep of the directory by tools/radio_hosts.py.
 -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">104.7.66.64</domain>
+        <domain includeSubdomains="false">109.169.15.21</domain>
+        <domain includeSubdomains="false">178.32.146.187</domain>
+        <domain includeSubdomains="false">192.99.170.8</domain>
+        <domain includeSubdomains="false">198.244.189.86</domain>
+        <domain includeSubdomains="false">45.63.116.205</domain>
+        <domain includeSubdomains="false">66.248.205.220</domain>
+        <domain includeSubdomains="false">66.45.232.132</domain>
+        <domain includeSubdomains="false">79.120.39.202</domain>
+        <domain includeSubdomains="false">andromeda.shoutca.st</domain>
+        <domain includeSubdomains="false">audiostreaming.itworkscdn.com</domain>
+        <domain includeSubdomains="false">dione.shoutca.st</domain>
+        <domain includeSubdomains="false">hyades.shoutca.st</domain>
+        <domain includeSubdomains="false">live.mp3quran.net</domain>
+        <domain includeSubdomains="false">n0e.radiojar.com</domain>
+        <domain includeSubdomains="false">nap.casthost.net</domain>
+        <domain includeSubdomains="false">ormanland.no-ip.info</domain>
+        <domain includeSubdomains="false">procyon.shoutca.st</domain>
+        <domain includeSubdomains="false">proxima.shoutca.st</domain>
+        <domain includeSubdomains="false">radio.mosaiquefm.net</domain>
+        <domain includeSubdomains="false">rtstream.tanitweb.com</domain>
+        <domain includeSubdomains="false">s10.voscast.com</domain>
+        <domain includeSubdomains="false">s3.voscast.com</domain>
+        <domain includeSubdomains="false">stream.radios-arra.fr</domain>
+        <domain includeSubdomains="false">streaming.knoozfm.net</domain>
+        <domain includeSubdomains="false">streaming2.toutech.net</domain>
+        <domain includeSubdomains="false">usa3.fastcast4u.com</domain>
+        <domain includeSubdomains="false">voiceofislam.appsunder.com</domain>
+        <domain includeSubdomains="false">www.quran-radio.org</domain>
+    </domain-config>
 </network-security-config>
